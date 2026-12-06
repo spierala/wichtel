@@ -5,5 +5,4 @@
     "build": "npm ci --prefix frontend && npm run build --prefix frontend && npm ci --prefix backend && npm run build --prefix backend",
     "start": "cd backend && HOST=0.0.0.0 node dist/server.js"
   },
-  "engines": { "node": "22.x" }
 }
