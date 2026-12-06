@@ -1,0 +1,291 @@
+@if (loadError(); as error) {
+  <section class="card animate-fade-up space-y-4 text-center">
+    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-terra-soft text-xl">🔐</div>
+    <h1 class="font-serif text-xl font-bold text-ink">Admin-Lobby nicht erreichbar</h1>
+    <p class="text-xs leading-relaxed text-ink-muted">{{ error }}</p>
+    <a routerLink="/" class="btn-primary btn-lg">Neue Wichtelrunde erstellen</a>
+  </section>
+} @else if (view(); as v) {
+  <section class="animate-fade-up space-y-5">
+    <!-- Karte 1: Kopf & Runden-Link -->
+    <div class="card space-y-4">
+      <div>
+        <span class="badge bg-pine-soft text-pine">Admin-Lobby</span>
+        <h1 class="mt-1.5 font-serif text-xl font-bold break-words text-ink sm:text-2xl">{{ v.round.title }}</h1>
+        <p class="mt-0.5 text-xs text-ink-muted">
+          Budget: <strong class="text-ink">{{ budgetLabel(v.round.budget) }}</strong> · Bescherung:
+          <strong class="text-ink">{{ formatDate(v.round.eventDate) }}</strong>
+          @if (v.round.organizerName) {
+            · Organisator: {{ v.round.organizerName }}
+          }
+        </p>
+      </div>
+
+      <div class="space-y-2.5 rounded-2xl border border-editorial bg-paper p-3.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-ink">Einladungs- & Runden-Link</span>
+          @if (v.round.drawn) {
+            <span class="text-[11px] font-semibold text-terra">🔒 Geschlossen (ausgelost)</span>
+          } @else {
+            <span class="text-[11px] font-semibold text-pine">● Beitritt offen</span>
+          }
+        </div>
+        <div class="flex gap-2">
+          <input
+            type="text"
+            readonly
+            aria-label="Runden-Link"
+            [value]="publicUrl()"
+            class="min-w-0 flex-1 rounded-xl border border-editorial bg-surface px-3 py-2 font-mono text-xs text-ink select-all"
+          />
+          <button
+            type="button"
+            class="shrink-0 rounded-xl border border-editorial bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition hover:bg-sand"
+            (click)="ui.copy(publicUrl(), 'Runden-Link kopiert')"
+          >
+            Kopieren
+          </button>
+        </div>
+        <button
+          type="button"
+          class="flex w-full items-center justify-center gap-1.5 rounded-xl bg-pine-soft px-4 py-2.5 text-xs font-semibold text-pine transition hover:bg-pine/15"
+          (click)="shareInvite()"
+        >
+          Runden-Link teilen
+        </button>
+      </div>
+      <p class="text-[11px] leading-snug text-ink-muted">
+        🔐 Diese Seite erreichst du nur über deinen geheimen Admin-Link. Lege dir ein Lesezeichen an.
+      </p>
+    </div>
+
+    <!-- Karte 2: Teilnehmende -->
+    <div class="card space-y-3.5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h2 class="font-serif text-lg font-bold text-ink">Teilnehmende ({{ v.participants.length }})</h2>
+          <p class="text-xs text-ink-muted">
+            PIN vergessen? Entferne sie hier ohne Spoiler – die Person öffnet ihr Los dann ohne PIN.
+          </p>
+        </div>
+        @if (!v.round.drawn) {
+          <a [routerLink]="['/r', v.round.slug]" class="shrink-0 text-xs font-semibold text-pine hover:underline">+ Beitritt</a>
+        }
+      </div>
+
+      <div class="space-y-2">
+        @for (p of v.participants; track p.id) {
+          <div class="flex items-center justify-between gap-2.5 rounded-2xl border border-editorial bg-paper p-3">
+            <div class="flex min-w-0 items-center gap-2.5">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pine-soft text-xs font-bold text-pine">
+                {{ initials(p.name) }}
+              </div>
+              <div class="min-w-0">
+                <div class="truncate text-sm font-bold text-ink">{{ p.name }}</div>
+                <div class="flex flex-wrap items-center gap-x-2 text-[11px] text-ink-muted">
+                  <span>{{ p.hasWishes ? '📝 Wunschzettel' : 'Kein Wunschzettel' }}</span>
+                  <span>·</span>
+                  @if (p.hasPin) {
+                    <span class="font-semibold text-terra">🔐 PIN aktiv</span>
+                  } @else {
+                    <span class="font-medium text-pine">🔓 Ohne PIN</span>
+                  }
+                </div>
+              </div>
+            </div>
+            <div class="flex shrink-0 items-center gap-1.5">
+              @if (p.hasPin) {
+                <button
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="removePin(p)"
+                  title="Vergessene PIN spoilerfrei entfernen"
+                  class="rounded-xl border border-editorial bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-terra transition hover:bg-terra-soft disabled:opacity-45"
+                >
+                  🔓 PIN entfernen
+                </button>
+              }
+              @if (!v.round.drawn) {
+                @if (confirmRemoveId() === p.id) {
+                  <button
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="removeParticipant(p)"
+                    class="rounded-xl bg-terra px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-terra-dark"
+                  >
+                    Wirklich entfernen?
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="removeParticipant(p)"
+                    [attr.aria-label]="p.name + ' entfernen'"
+                    title="Person entfernen"
+                    class="flex h-7 w-7 items-center justify-center rounded-xl text-xs font-bold text-ink-muted transition hover:bg-terra-soft hover:text-terra"
+                  >
+                    ✕
+                  </button>
+                }
+              }
+            </div>
+          </div>
+        } @empty {
+          <p class="rounded-2xl border border-editorial bg-paper p-3 text-xs text-ink-muted">
+            Noch niemand eingetragen. Teile den Runden-Link, damit sich alle selbst eintragen können.
+          </p>
+        }
+      </div>
+    </div>
+
+    <!-- Karte 3: Ausschluss-Regeln -->
+    <div class="card space-y-3.5">
+      <div>
+        <h2 class="font-serif text-lg font-bold text-ink">Ausschluss-Regeln</h2>
+        <p class="text-xs text-ink-muted">Wer darf wen <strong class="text-ink">nicht</strong> ziehen (z. B. Paare)?</p>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        @for (e of v.exclusions; track e.id) {
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-terra-soft px-3 py-1.5 text-xs font-semibold text-terra">
+            <span>{{ nameOf(e.giverId) }} {{ e.mutual ? '↔' : '→' }} {{ nameOf(e.recipientId) }}</span>
+            @if (!v.round.drawn) {
+              <button
+                type="button"
+                class="font-bold hover:text-ink"
+                [disabled]="busy()"
+                [attr.aria-label]="'Regel ' + nameOf(e.giverId) + ' / ' + nameOf(e.recipientId) + ' entfernen'"
+                (click)="removeExclusion(e.id)"
+              >
+                ✕
+              </button>
+            }
+          </span>
+        } @empty {
+          <span class="text-xs text-ink-muted italic">Keine Ausschlüsse festgelegt – jeder kann jeden ziehen.</span>
+        }
+      </div>
+
+      @if (!v.round.drawn && v.participants.length >= 2) {
+        <div class="space-y-2.5">
+          <div class="flex items-center gap-2">
+            <select
+              aria-label="Erste Person"
+              class="min-w-0 flex-1 rounded-xl border border-editorial bg-paper px-3 py-2.5 text-xs font-semibold text-ink focus:border-pine focus:outline-none"
+              [ngModel]="personA()"
+              (ngModelChange)="personA.set($event)"
+            >
+              @for (p of v.participants; track p.id) {
+                <option [value]="p.id">{{ p.name }}</option>
+              }
+            </select>
+            <button
+              type="button"
+              class="w-8 shrink-0 text-center text-sm font-bold text-ink-muted hover:text-pine"
+              [title]="mutual() ? 'Beidseitig (keiner zieht den anderen)' : 'Einseitig (nur links darf rechts nicht ziehen)'"
+              [attr.aria-label]="mutual() ? 'Beidseitiger Ausschluss – umschalten' : 'Einseitiger Ausschluss – umschalten'"
+              (click)="mutual.set(!mutual())"
+            >
+              {{ mutual() ? '↔' : '→' }}
+            </button>
+            <select
+              aria-label="Zweite Person"
+              class="min-w-0 flex-1 rounded-xl border border-editorial bg-paper px-3 py-2.5 text-xs font-semibold text-ink focus:border-pine focus:outline-none"
+              [ngModel]="personB()"
+              (ngModelChange)="personB.set($event)"
+            >
+              @for (p of v.participants; track p.id) {
+                <option [value]="p.id">{{ p.name }}</option>
+              }
+            </select>
+            <button
+              type="button"
+              title="Ausschluss hinzufügen"
+              aria-label="Ausschluss hinzufügen"
+              class="rounded-xl bg-pine-soft px-3.5 py-2.5 text-sm font-bold text-pine transition hover:bg-pine/15 disabled:cursor-not-allowed disabled:opacity-45"
+              [disabled]="busy() || personA() === personB() || preview()?.duplicate"
+              (click)="addExclusion()"
+            >
+              +
+            </button>
+          </div>
+          <p class="text-[11px] text-ink-muted">
+            {{
+              mutual()
+                ? 'Beidseitig: ' + nameOf(personA()) + ' und ' + nameOf(personB()) + ' ziehen sich gegenseitig nicht.'
+                : 'Einseitig: ' + nameOf(personA()) + ' darf ' + nameOf(personB()) + ' nicht ziehen.'
+            }}
+            Tippe auf {{ mutual() ? '↔' : '→' }} zum Umschalten.
+          </p>
+          @if (personA() === personB()) {
+            <p class="text-[11px] font-semibold text-terra">Bitte wähle zwei verschiedene Personen.</p>
+          } @else if (preview(); as p) {
+            @if (p.duplicate) {
+              <p class="text-[11px] font-semibold text-ink-muted">Diese Regel gibt es bereits.</p>
+            } @else if (!p.solvable) {
+              <p class="text-[11px] font-semibold text-terra">
+                ⚠ Mit dieser zusätzlichen Regel wäre keine gültige Auslosung mehr möglich.
+              </p>
+            }
+          }
+        </div>
+      }
+
+      <!-- Live-Lösbarkeits-Status -->
+      @if (!enoughPeople()) {
+        <div class="flex items-center gap-2 rounded-2xl bg-sand px-3.5 py-2.5 text-xs font-medium text-ink-muted">
+          <span>ℹ</span><span>Für die Auslosung braucht ihr mindestens {{ v.minParticipants }} Personen.</span>
+        </div>
+      } @else if (v.solvable) {
+        <div class="flex items-center gap-2 rounded-2xl bg-pine-soft px-3.5 py-2.5 text-xs font-medium text-pine">
+          <span>✓</span><span>Gültige Auslosung mit diesen Regeln möglich.</span>
+        </div>
+      } @else {
+        <div class="flex items-center gap-2 rounded-2xl bg-terra-soft px-3.5 py-2.5 text-xs font-medium text-terra">
+          <span>⚠</span><span>Keine gültige Auslosung möglich – bitte Ausschluss-Regeln reduzieren.</span>
+        </div>
+      }
+    </div>
+
+    <!-- Karte 4: Auslosung -->
+    <div class="card space-y-3.5">
+      @if (!v.round.drawn) {
+        <div class="space-y-2.5 text-center">
+          <button type="button" class="btn-terra btn-lg py-4 font-bold" [disabled]="!canDraw() || busy()" (click)="draw()">
+            @if (confirmDraw()) {
+              <span>Sicher? Danach kann niemand mehr beitreten – jetzt auslosen</span>
+            } @else {
+              <span>🎲</span><span>Jetzt anonym auslosen</span>
+            }
+          </button>
+          @if (confirmDraw()) {
+            <button type="button" class="text-xs font-semibold text-ink-muted hover:text-ink" (click)="confirmDraw.set(false)">
+              Abbrechen
+            </button>
+          }
+          <p class="text-[11px] text-ink-muted">Auch als Organisator siehst du die Zuordnungen nicht.</p>
+        </div>
+      } @else {
+        <div class="animate-fade-up space-y-3.5">
+          <div class="space-y-1.5 rounded-2xl border border-pine/20 bg-pine-soft/75 p-4">
+            <div class="flex items-center gap-2 text-sm font-bold text-pine"><span>✓</span><span>Auslosung abgeschlossen!</span></div>
+            <p class="text-xs leading-relaxed text-ink-muted">
+              Alle Lose sind geheim vergeben. Gib jetzt in eurem Gruppenchat Bescheid – jeder öffnet einfach wieder denselben
+              Runden-Link.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button type="button" class="btn-primary btn-sm" (click)="shareDrawAnnouncement()">📣 Hinweis in Gruppe teilen</button>
+            <a [routerLink]="['/r', v.round.slug]" class="btn-terra btn-sm">Zum eigenen Los →</a>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+} @else {
+  <div class="card animate-pulse space-y-3" aria-busy="true" aria-label="Lade Admin-Lobby">
+    <div class="h-4 w-28 rounded-full bg-sand"></div>
+    <div class="h-7 w-2/3 rounded-xl bg-sand"></div>
+    <div class="h-24 rounded-2xl bg-paper"></div>
+  </div>
+}

@@ -1,0 +1,105 @@
+<section class="animate-fade-up space-y-5">
+  <form class="card space-y-5" (ngSubmit)="create()">
+    <div>
+      <span class="badge bg-pine-soft text-pine">Schritt 1 · Organisator</span>
+      <h1 class="mt-2.5 font-serif text-2xl font-bold text-ink">Neue Wichtelrunde erstellen</h1>
+      <p class="mt-1 text-xs leading-relaxed text-ink-muted">
+        Klassisches Wichteln ohne Konten, ohne Cookies und ohne E-Mail-Pflicht. Du erhältst einen
+        Runden-Link für alle und einen geheimen Admin-Link nur für dich.
+      </p>
+    </div>
+
+    <div class="space-y-1.5">
+      <label for="title" class="label">Name der Runde *</label>
+      <input
+        id="title"
+        name="title"
+        type="text"
+        class="input"
+        maxlength="80"
+        required
+        placeholder="z. B. Familie Weihnachten {{ eventDate().slice(0, 4) }}"
+        [(ngModel)]="title"
+      />
+    </div>
+
+    <div class="space-y-2">
+      <span class="label">Geschenk-Budget</span>
+      <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Geschenk-Budget">
+        @for (preset of budgetPresets; track preset) {
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="budgetChoice() === preset"
+            (click)="budgetChoice.set(preset)"
+            class="rounded-xl border py-2.5 text-xs font-semibold transition sm:text-sm"
+            [class]="
+              budgetChoice() === preset
+                ? 'border-pine bg-pine text-white shadow-xs'
+                : 'border-editorial bg-paper text-ink hover:border-pine/40'
+            "
+          >
+            {{ preset }} €
+          </button>
+        }
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="budgetChoice() === 'custom'"
+          (click)="budgetChoice.set('custom')"
+          class="rounded-xl border py-2.5 text-xs font-semibold transition sm:text-sm"
+          [class]="
+            budgetChoice() === 'custom'
+              ? 'border-pine bg-pine text-white shadow-xs'
+              : 'border-editorial bg-paper text-ink hover:border-pine/40'
+          "
+        >
+          Individuell
+        </button>
+      </div>
+      @if (budgetChoice() === 'custom') {
+        <input
+          name="customBudget"
+          type="text"
+          class="input mt-2 py-2.5"
+          maxlength="40"
+          placeholder="z. B. 25 € oder selbstgemacht"
+          aria-label="Individuelles Budget"
+          [(ngModel)]="customBudget"
+        />
+      }
+    </div>
+
+    <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+      <div class="space-y-1.5">
+        <label for="date" class="label">Datum der Bescherung *</label>
+        <input
+          id="date"
+          name="date"
+          type="date"
+          class="input"
+          required
+          [min]="minDate"
+          [(ngModel)]="eventDate"
+        />
+      </div>
+      <div class="space-y-1.5">
+        <label for="organizer" class="label">Dein Name (Organisator)</label>
+        <input
+          id="organizer"
+          name="organizer"
+          type="text"
+          class="input"
+          maxlength="40"
+          placeholder="z. B. Florian"
+          [(ngModel)]="organizerName"
+        />
+      </div>
+    </div>
+
+    <button type="submit" class="btn-primary btn-lg" [disabled]="submitting()">
+      <span>{{ submitting() ? 'Wird erstellt …' : 'Runde erstellen & Links erzeugen' }}</span>
+      <span aria-hidden="true">→</span>
+    </button>
+  </form>
+</section>

@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WichtelApp – Werbefreies Online-Wichteln</title>
+
+  <!-- Google Fonts: Fraunces (Editorial Serif) & Plus Jakarta Sans (Clean UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            paper: '#FAF7F2',
+            sand: '#F2ECE1',
+            surface: '#FFFFFF',
+            ink: '#1C2421',
+            'ink-muted': '#5C6964',
+            pine: {
+              DEFAULT: '#14453D',
+              light: '#1E5E53',
+              soft: '#E7EFEA'
+            },
+            terra: {
+              DEFAULT: '#C85A32',
+              dark: '#A94723',
+              soft: '#F9ECE6'
+            }
+          },
+          boxShadow: {
+            card: '0 8px 28px -6px rgba(20, 69, 61, 0.08), 0 2px 6px -1px rgba(20, 69, 61, 0.04)',
+            editorial: '0 10px 24px -6px rgba(20, 69, 61, 0.22)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #1C2421;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .border-editorial {
+      border-color: rgba(20, 69, 61, 0.12);
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-up {
+      animation: fadeUp 0.28s ease-out forwards;
+    }
+
+    /* Haptische Los-Karte mit Siegelwachs-Optik */
+    .sealed-envelope {
+      background:
+        radial-gradient(circle at top right, rgba(200, 90, 50, 0.10), transparent 55%),
+        linear-gradient(155deg, #14453D 0%, #0E332D 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-pine/15 selection:text-pine">
+
+  <!-- ======================================================================= -->
+  <!-- TOP SIMULATOR HEADER & NAVIGATION                                       -->
+  <!-- ======================================================================= -->
+  <header class="sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-editorial">
+    <div class="max-w-lg mx-auto px-4 pt-3 pb-2.5 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-xl bg-pine text-white flex items-center justify-center text-sm shadow-xs">🎁</span>
+          <div>
+            <span class="font-serif font-bold text-base tracking-tight text-ink">WichtelApp</span>
+            <span class="ml-1.5 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sand text-ink-muted">
+              1-Link Prototyp
+            </span>
+          </div>
+        </div>
+
+        <button type="button" onclick="resetDemo()"
+          class="text-[11px] font-semibold text-ink-muted hover:text-terra bg-surface hover:bg-terra-soft/60 px-2.5 py-1.5 rounded-xl border border-editorial transition"
+          title="Alle Demo-Daten auf Ausgangszustand zurücksetzen">
+          ↺ Demo zurücksetzen
+        </button>
+      </div>
+
+      <!-- 4-Tab Simulator Bar -->
+      <nav aria-label="Ansichten wechseln" class="grid grid-cols-4 gap-1.5 bg-sand/80 p-1 rounded-2xl border border-editorial">
+        <button type="button" data-tab="setup" onclick="switchTab('setup')"
+          class="nav-tab py-2 px-1.5 rounded-xl text-xs font-semibold transition text-center">
+          1. Setup
+        </button>
+        <button type="button" data-tab="join" onclick="switchTab('join')"
+          class="nav-tab py-2 px-1.5 rounded-xl text-xs font-semibold transition text-center">
+          2. Beitritt
+        </button>
+        <button type="button" data-tab="admin" onclick="switchTab('admin')"
+          class="nav-tab py-2 px-1.5 rounded-xl text-xs font-semibold transition text-center">
+          3. Admin
+        </button>
+        <button type="button" data-tab="draw" onclick="switchTab('draw')"
+          class="nav-tab py-2 px-1.5 rounded-xl text-xs font-semibold transition text-center relative">
+          <span>4. Mein Los</span>
+          <span id="nav-draw-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-terra"></span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- HAUPTBEREICH (ZENTRIERTES EINSPALTEN-LAYOUT)                            -->
+  <!-- ======================================================================= -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-4 py-6 pb-20">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: SETUP (RUNDE ERSTELLEN + RUNDEN-LINK & GEHEIMER ADMIN-LINK)    -->
+    <!-- ===================================================================== -->
+    <section id="view-setup" class="animate-fade-up space-y-5">
+      <div class="bg-surface rounded-3xl p-5 sm:p-6 shadow-card border border-editorial space-y-5">
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-pine bg-pine-soft px-2.5 py-1 rounded-full">
+            Schritt 1 · Organisator
+          </span>
+          <h1 class="font-serif text-2xl font-bold text-ink mt-2.5">Neue Wichtelrunde erstellen</h1>
+          <p class="text-xs text-ink-muted mt-1 leading-relaxed">
+            Klassisches Wichteln ohne Konten, ohne Cookies und ohne E-Mail-Pflicht. Du erhältst einen Runden-Link für alle und einen geheimen Admin-Link nur für dich.
+          </p>
+        </div>
+
+        <!-- Rundentitel -->
+        <div class="space-y-1.5">
+          <label for="setup-title" class="block text-xs font-semibold text-ink">Name der Runde *</label>
+          <input id="setup-title" type="text" value="Familie Weihnachten 2026"
+            class="w-full px-3.5 py-3 rounded-2xl bg-paper border border-editorial text-sm font-medium text-ink focus:outline-none focus:border-pine transition" />
+        </div>
+
+        <!-- Budget Quick-Select -->
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-ink">Geschenk-Budget</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="selectBudget('10')" class="budget-chip py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition">10 €</button>
+            <button type="button" onclick="selectBudget('15')" class="budget-chip py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition">15 €</button>
+            <button type="button" onclick="selectBudget('20')" class="budget-chip py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition">20 €</button>
+            <button type="button" onclick="selectBudget('30')" class="budget-chip py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition">30 €</button>
+            <button type="button" onclick="selectBudget('50')" class="budget-chip py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition">50 €</button>
+            <button type="button" onclick="selectBudget('custom')" class="budget-chip py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition">Individuell</button>
+          </div>
+          <input id="setup-custom-budget" type="text" placeholder="z. B. 25 € oder selbstgemacht" oninput="updateCustomBudget(this.value)"
+            class="hidden w-full px-3.5 py-2.5 rounded-2xl bg-paper border border-editorial text-sm text-ink focus:outline-none focus:border-pine mt-2" />
+        </div>
+
+        <!-- Datum & Organisator -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="space-y-1.5">
+            <label for="setup-date" class="block text-xs font-semibold text-ink">Datum der Bescherung</label>
+            <input id="setup-date" type="date" value="2026-12-24"
+              class="w-full px-3.5 py-3 rounded-2xl bg-paper border border-editorial text-sm font-medium text-ink focus:outline-none focus:border-pine" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="setup-organizer" class="block text-xs font-semibold text-ink">Dein Name (Organisator)</label>
+            <input id="setup-organizer" type="text" value="Florian"
+              class="w-full px-3.5 py-3 rounded-2xl bg-paper border border-editorial text-sm font-medium text-ink focus:outline-none focus:border-pine" />
+          </div>
+        </div>
+
+        <button type="button" onclick="createRoundAndShowLinks()"
+          class="w-full py-3.5 px-5 rounded-2xl bg-pine hover:bg-pine-light text-white font-semibold text-sm shadow-editorial transition flex items-center justify-center gap-2">
+          <span>Runde erstellen & Links erzeugen</span>
+          <span>→</span>
+        </button>
+      </div>
+
+      <!-- Zwei klar getrennte Link-Karten nach Erstellung -->
+      <div id="setup-links-result" class="hidden space-y-4 animate-fade-up">
+        <!-- Karte A: Öffentlicher Runden-Link -->
+        <div class="bg-surface rounded-3xl p-5 sm:p-6 shadow-card border border-editorial space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-pine bg-pine-soft px-2.5 py-1 rounded-full">
+              1 · Für alle Teilnehmenden
+            </span>
+            <span class="text-[11px] font-semibold text-pine">● Öffentlicher Link</span>
+          </div>
+
+          <div>
+            <h2 class="font-serif text-lg font-bold text-ink">Öffentlicher Runden-Link</h2>
+            <p class="text-xs text-ink-muted mt-1 leading-relaxed">
+              Teile diesen einen Link in eurem Gruppenchat oder per E-Mail. Er gilt zuerst zum Eintragen und nach der Auslosung direkt zum Öffnen der Lose.
+            </p>
+          </div>
+
+          <div id="setup-public-url"
+            class="bg-paper px-3.5 py-2.5 rounded-2xl border border-editorial font-mono text-xs font-semibold text-pine break-all select-all">
+            https://wichtel.app/xmas26
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="shareRoundInvite()"
+              class="py-3 px-3 rounded-2xl bg-pine hover:bg-pine-light text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              <span>Link teilen</span>
+            </button>
+            <button type="button" onclick="copyRoundLink()"
+              class="py-3 px-3 rounded-2xl bg-sand hover:bg-[#EAE2D3] text-ink font-semibold text-xs transition">
+              Link kopieren
+            </button>
+          </div>
+        </div>
+
+        <!-- Karte B: Geheimer Admin-Link -->
+        <div class="bg-surface rounded-3xl p-5 sm:p-6 shadow-card border-2 border-terra/25 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-terra bg-terra-soft px-2.5 py-1 rounded-full">
+              2 · Nur für Organisator
+            </span>
+            <span class="text-[11px] font-semibold text-terra">🔐 Geheim</span>
+          </div>
+
+          <div>
+            <h2 class="font-serif text-lg font-bold text-ink">Dein geheimer Admin-Link</h2>
+            <p class="text-xs text-ink-muted mt-1 leading-relaxed">
+              <strong class="text-ink">Nicht in die Gruppe posten!</strong> Da wir keine Cookies oder Konten nutzen, gelangst du nur über diesen persönlichen Link in deine Admin-Lobby. Speichere ihn z. B. in deinen Notizen oder Gespeicherten Nachrichten.
+            </p>
+          </div>
+
+          <div id="setup-admin-url"
+            class="bg-terra-soft/60 px-3.5 py-2.5 rounded-2xl border border-terra/20 font-mono text-xs font-semibold text-terra break-all select-all">
+            https://wichtel.app/xmas26/admin/k9f8x2a4
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onclick="shareAdminLink()"
+              class="py-3 px-3.5 rounded-2xl bg-terra hover:bg-terra-dark text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              <span>Admin-Link sichern</span>
+            </button>
+            <button type="button" onclick="switchTab('admin')"
+              class="py-3 px-3.5 rounded-2xl bg-pine hover:bg-pine-light text-white font-semibold text-xs transition">
+              Direkt zur Admin-Lobby →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: SELBST-BEITRITT (EINE ZENTRIERTE EINLADUNGS- & BEITRITTSKARTE) -->
+    <!-- ===================================================================== -->
+    <section id="view-join" class="hidden animate-fade-up">
+      <div class="bg-surface rounded-3xl p-5 sm:p-6 shadow-card border border-editorial space-y-5">
+
+        <!-- Oberer Teil: Einladungs-Details -->
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-terra bg-terra-soft px-2.5 py-1 rounded-full">
+              Du bist eingeladen
+            </span>
+            <span id="join-status-badge" class="text-[11px] font-semibold text-pine bg-pine-soft px-2.5 py-1 rounded-full">
+              ● Offener Beitritt
+            </span>
+          </div>
+
+          <div>
+            <h1 id="join-round-title" class="font-serif text-2xl font-bold text-ink">Familie Weihnachten 2026</h1>
+            <p class="text-xs text-ink-muted mt-0.5">
+              Organisiert von <strong id="join-organizer" class="text-ink">Florian</strong> · Klassisches Wichteln
+            </p>
+          </div>
+
+          <!-- Eckdaten-Leiste -->
+          <div class="grid grid-cols-2 gap-2.5 bg-paper p-3 rounded-2xl border border-editorial">
+            <div>
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Budget</span>
+              <span id="join-budget" class="text-sm font-bold text-ink">20 €</span>
+            </div>
+            <div>
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Bescherung</span>
+              <span id="join-date" class="text-sm font-bold text-ink">24.12.2026</span>
+            </div>
+          </div>
+
+          <!-- Bereits beigetretene Teilnehmende -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-ink-muted">Schon dabei (<span id="join-roster-count">4</span>):</span>
+              <span class="text-[11px] text-ink-muted font-mono">wichtel.app/xmas26</span>
+            </div>
+            <div id="join-roster-pills" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <hr class="border-editorial" />
+
+        <!-- Zustand A: Offenes Beitrittsformular -->
+        <form id="join-form" onsubmit="handleSelfJoin(event)" class="space-y-4">
+          <div>
+            <h2 class="font-serif text-lg font-bold text-ink">In 15 Sekunden eintragen</h2>
+            <p class="text-xs text-ink-muted mt-0.5">
+              Kein Account und kein zweiter Link nötig – derselbe Runden-Link zeigt dir später dein Los.
+            </p>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="join-name" class="block text-xs font-semibold text-ink">Dein Vorname *</label>
+            <input id="join-name" type="text" required placeholder="z. B. Marie"
+              class="w-full px-3.5 py-3 rounded-2xl bg-paper border border-editorial text-sm font-medium text-ink focus:outline-none focus:border-pine transition" />
+          </div>
+
+          <!-- Optionale 4-stellige PIN -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="join-pin" class="block text-xs font-semibold text-ink">
+                4-stellige Geheim-PIN <span class="font-normal text-ink-muted">(optional)</span>
+              </label>
+              <span class="text-[11px] text-pine font-medium">Freiwillig</span>
+            </div>
+            <input id="join-pin" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="z. B. 1234"
+              class="w-full px-3.5 py-3 rounded-2xl bg-paper border border-editorial text-sm font-mono tracking-widest text-ink focus:outline-none focus:border-pine transition" />
+            <p class="text-[11px] text-ink-muted leading-snug">
+              Leer lassen = ohne PIN direkt öffnen. Mit PIN ist dein Los zusätzlich gegen neugierige Blicke geschützt.
+            </p>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="join-wishes" class="block text-xs font-semibold text-ink">
+              Wunschzettel <span class="font-normal text-ink-muted">(optional)</span>
+            </label>
+            <textarea id="join-wishes" rows="2" placeholder="Worüber freust du dich? (z. B. Bücher, Kaffee, Wollsocken)"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-paper border border-editorial text-sm text-ink focus:outline-none focus:border-pine transition resize-none"></textarea>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="join-nogos" class="block text-xs font-semibold text-ink">
+              No-Gos & Allergien <span class="font-normal text-ink-muted">(optional)</span>
+            </label>
+            <input id="join-nogos" type="text" placeholder="z. B. Keine Nüsse, kein Alkohol, kein Vanilleduft"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-paper border border-editorial text-sm text-ink focus:outline-none focus:border-pine transition" />
+          </div>
+
+          <button type="submit"
+            class="w-full py-3.5 px-5 rounded-2xl bg-pine hover:bg-pine-light text-white font-semibold text-sm shadow-editorial transition">
+            Jetzt eintragen
+          </button>
+        </form>
+
+        <!-- Zustand B: Bestätigung nach dem Beitritt -->
+        <div id="join-success" class="hidden space-y-4 animate-fade-up">
+          <div class="bg-pine-soft/70 border border-pine/20 rounded-2xl p-4 space-y-2">
+            <div class="flex items-center gap-2 text-pine font-bold text-sm">
+              <span>✓</span>
+              <span>Du bist dabei, <span id="join-success-name">Marie</span>!</span>
+            </div>
+            <p id="join-success-note" class="text-xs text-ink-muted leading-relaxed">
+              Sobald ausgelost wurde, öffnest du einfach wieder denselben Runden-Link und tippst auf deinen Namen.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="resetJoinForm()"
+              class="py-3 px-4 rounded-2xl bg-sand hover:bg-[#EAE2D3] text-ink font-semibold text-xs transition">
+              + Weitere Person eintragen
+            </button>
+            <button type="button" onclick="switchTab('admin')"
+              class="py-3 px-4 rounded-2xl bg-pine hover:bg-pine-light text-white font-semibold text-xs transition">
+              Weiter zur Admin-Lobby →
+            </button>
+          </div>
+        </div>
+
+        <!-- Zustand C: Beitritt geschlossen (bereits ausgelost) -->
+        <div id="join-locked" class="hidden space-y-3.5 text-center py-2">
+          <div class="w-11 h-11 rounded-2xl bg-terra-soft text-terra flex items-center justify-center mx-auto text-lg">
+            🔒
+          </div>
+          <div>
+            <h2 class="font-serif text-lg font-bold text-ink">Die Auslosung läuft bereits</h2>
+            <p class="text-xs text-ink-muted mt-1 leading-relaxed">
+              Neue Teilnehmende können sich nicht mehr eintragen. Bist du schon auf der Liste? Dann öffne jetzt direkt dein Los!
+            </p>
+          </div>
+          <button type="button" onclick="switchTab('draw')"
+            class="w-full py-3.5 px-5 rounded-2xl bg-pine hover:bg-pine-light text-white font-semibold text-sm transition">
+            Direkt zu „4. Mein Los“ →
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: ADMIN-LOBBY (ZENTRIERTER KARTENSTAPEL)                         -->
+    <!-- ===================================================================== -->
+    <section id="view-admin" class="hidden animate-fade-up space-y-5">
+
+      <!-- Karte 1: Runden-Kopf & Runden-Link -->
+      <div class="bg-surface rounded-3xl p-5 sm:p-6 shadow-card border border-editorial space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-pine bg-pine-soft px-2.5 py-0.5 rounded-full">
+              Admin-Lobby
+            </span>
+            <h1 id="admin-round-title" class="font-serif text-xl sm:text-2xl font-bold text-ink mt-1.5">Familie Weihnachten 2026</h1>
+            <p class="text-xs text-ink-muted mt-0.5">
+              Budget: <strong id="admin-budget" class="text-ink">20 €</strong> · Bescherung: <strong id="admin-date" class="text-ink">24.12.2026</strong> · Organisator: <span id="admin-organizer">Florian</span>
+            </p>
+          </div>
+          <span id="admin-token-pill"
+            class="text-[10px] font-mono text-terra bg-terra-soft px-2 py-1 rounded-lg border border-terra/15 shrink-0">
+            /admin/k9f8x2a4
+          </span>
+        </div>
+
+        <div class="bg-paper p-3.5 rounded-2xl border border-editorial space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-ink">Einladungs- & Runden-Link</span>
+            <span id="admin-link-status" class="text-[11px] font-semibold text-pine">● Beitritt offen</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="admin-round-url" type="text" readonly value="https://wichtel.app/xmas26"
+              class="flex-1 px-3 py-2 rounded-xl bg-surface border border-editorial font-mono text-xs text-ink select-all" />
+            <button type="button" onclick="copyRoundLink()"
+              class="px-3.5 py-2 rounded-xl bg-surface hover:bg-sand border border-editorial text-xs font-semibold text-ink transition shrink-0">
+              Kopieren
+            </button>
+          </div>
+          <button type="button" onclick="shareRoundInvite()"
+            class="w-full py-2.5 px-4 rounded-xl bg-pine-soft hover:bg-pine/15 text-pine font-semibold text-xs transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+            <span>Runden-Link teilen</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Karte 2: Teilnehmende & Optionaler PIN-Reset -->
+      <div class="bg-surface rounded-3xl p-5 sm:p-6 shadow-card border border-editorial space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-serif text-lg font-bold text-ink">
+              Teilnehmende (<span id="admin-participant-count">4</span>)
+            </h2>
+            <p class="text-xs text-ink-muted">
+              PIN vergessen? Entferne sie hier ohne Spoiler – die Person öffnet ihr Los dann ohne PIN.
+            </p>
+          </div>
+          <button type="button" onclick="switchTab('join')"
+            class="text-xs font-semibold text-pine hover:underline shrink-0">
+            + Beitritt
+          </button>
+        </div>
+
+        <div id="admin-participant-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Karte 3: Ausschluss-Regeln mit Live-Lösbarkeitsprüfung -->
+      <div class="bg-surface rounded-3xl p-5 sm:p-6 shadow-card border border-editorial space-y-3.5">
+        <div>
+          <h2 class="font-serif text-lg font-bold text-ink">Ausschluss-Regeln</h2>
+          <p class="text-xs text-ink-muted">Wer darf wen <strong class="text-ink">nicht</strong> ziehen (z. B. Paare)?</p>
+        </div>
+
+        <!-- Bestehende Ausschluss-Chips -->
+        <div id="admin-exclusions-list" class="flex flex-wrap gap-1.5"></div>
+
+        <!-- Neuen Ausschluss hinzufügen -->
+        <div id="admin-exclusion-controls" class="flex items-center gap-2">
+          <select id="excl-person-a" aria-label="Erste Person"
+            class="flex-1 px-3 py-2.5 rounded-xl bg-paper border border-editorial text-xs font-semibold text-ink focus:outline-none focus:border-pine"></select>
+          <span class="text-xs font-bold text-ink-muted">↔</span>
+          <select id="excl-person-b" aria-label="Zweite Person"
+            class="flex-1 px-3 py-2.5 rounded-xl bg-paper border border-editorial text-xs font-semibold text-ink focus:outline-none focus:border-pine"></select>
+          <button type="button" onclick="addExclusion()"
+            class="px-3.5 py-2.5 rounded-xl bg-pine-soft hover:bg-pine/15 text-pine font-bold text-sm transition"
+            title="Ausschluss hinzufügen">
+            +
+          </button>
+        </div>
+
+        <!-- Live-Lösbarkeits-Status -->
+        <div id="admin-solvability-banner" class="px-3.5 py-2.5 rounded-2xl text-xs font-medium flex items-center gap-2"></div>
+      </div>
+
+      <!-- Karte 4: Auslosung starten / Nach-Auslosung-Hinweis -->
+      <div class="bg-surface rounded-3xl p-5 sm:p-6 shadow-card border border-editorial space-y-3.5">
+        <!-- Vor der Auslosung -->
+        <div id="admin-pre-draw" class="space-y-2.5 text-center">
+          <button id="btn-run-draw" type="button" onclick="runSecretDraw()"
+            class="w-full py-4 px-5 rounded-2xl bg-terra hover:bg-terra-dark disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-sm shadow-editorial transition flex items-center justify-center gap-2">
+            <span>🎲</span>
+            <span>Jetzt anonym auslosen</span>
+          </button>
+          <p class="text-[11px] text-ink-muted">
+            Auch als Organisator siehst du die Zuordnungen nicht.
+          </p>
+        </div>
+
+        <!-- Nach der Auslosung -->
+        <div id="admin-post-draw" class="hidden space-y-3.5 animate-fade-up">
+          <div class="bg-pine-soft/75 border border-pine/20 rounded-2xl p-4 space-y-1.5">
+            <div class="flex items-center gap-2 text-pine font-bold text-sm">
+              <span>✓</span>
+              <span>Auslosung abgeschlossen!</span>
+            </div>
+            <p class="text-xs text-ink-muted leading-relaxed">
+              Alle Lose sind geheim vergeben. Gib jetzt in eurem Gruppenchat Bescheid – jeder öffnet einfach wieder denselben Runden-Link.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onclick="shareDrawAnnouncement()"
+              class="py-3 px-4 rounded-2xl bg-pine hover:bg-pine-light text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+              <span>📣 Hinweis in Gruppe teilen</span>
+            </button>
+            <button type="button" onclick="switchTab('draw')"
+              class="py-3 px-4 rounded-2xl bg-terra hover:bg-terra-dark text-white font-semibold text-xs transition">
+              Zu „4. Mein Los“ wechseln →
+            </button>
+          </div>
+
+          <button type="button" onclick="resetDrawOnly()"
+            class="w-full py-2.5 px-4 rounded-xl bg-paper hover:bg-sand text-ink-muted text-xs font-semibold border border-editorial transition">
+            ↺ Auslosung zurücksetzen (für erneuten Test)
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: MEIN LOS (OPTIONAL PIN-GATE / BESTÄTIGUNG + ENTHÜLLUNG + Q&A)  -->
+    <!-- ===================================================================== -->
+    <section id="view-draw" class="hidden animate-fade-up space-y-5">
+
+      <!-- Zustand 0: Noch nicht ausgelost -->
+      <div id="draw-not-ready" class="bg-surface rounded-3xl p-6 shadow-card border border-editorial text-center space-y-4">
+        <div class="w-12 h-12 rounded-2xl bg-sand text-ink flex items-center justify-center mx-auto text-xl">
+          ⏳
+        </div>
+        <div class="space-y-1">
+          <h1 class="font-serif text-xl font-bold text-ink">Es wurde noch nicht ausgelost</h1>
+          <p class="text-xs text-ink-muted leading-relaxed max-w-sm mx-auto">
+            Sobald der Organisator die Auslosung startet, kannst du hier deinen Namen auswählen und dein geheimes Los aufdecken.
+          </p>
+        </div>
+        <button type="button" onclick="switchTab('admin')"
+          class="w-full py-3.5 px-5 rounded-2xl bg-pine hover:bg-pine-light text-white font-semibold text-sm transition">
+          Zur Admin-Lobby & auslosen →
+        </button>
+      </div>
+
+      <!-- Zustand 1+: Auslosung aktiv -->
+      <div id="draw-ready-wrapper" class="hidden space-y-5">
+
+        <!-- Schritt A: Wer bist du? -->
+        <div class="bg-surface rounded-3xl p-5 sm:p-6 shadow-card border border-editorial space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-pine bg-pine-soft px-2.5 py-0.5 rounded-full">
+              Schritt 1 · Identität wählen
+            </span>
+            <span class="text-[11px] text-ink-muted font-mono">wichtel.app/xmas26</span>
+          </div>
+          <h1 class="font-serif text-xl font-bold text-ink">Wer bist du?</h1>
+          <p class="text-xs text-ink-muted">
+            Tippe auf deinen eigenen Namen, um dein Los zu öffnen.
+          </p>
+          <div id="draw-participant-pills" class="flex flex-wrap gap-2 pt-1"></div>
+        </div>
+
+        <!-- Gate A: PIN-Abfrage (wenn Teilnehmer eine optionale PIN gesetzt hat) -->
+        <div id="draw-pin-gate" class="hidden bg-surface rounded-3xl p-5 sm:p-6 shadow-card border border-editorial space-y-4 animate-fade-up">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-terra bg-terra-soft px-2.5 py-0.5 rounded-full">
+              🔐 PIN-geschützt
+            </span>
+            <span id="draw-pin-demo-hint" class="text-[11px] font-mono text-ink-muted bg-paper px-2.5 py-1 rounded-lg border border-editorial">
+              Demo-PIN: 1111
+            </span>
+          </div>
+
+          <div>
+            <h2 class="font-serif text-lg font-bold text-ink">Hallo <span id="gate-pin-name">Florian</span>!</h2>
+            <p class="text-xs text-ink-muted mt-0.5">
+              Gib deine 4-stellige Geheim-PIN ein, um dein Los freizuschalten.
+            </p>
+          </div>
+
+          <form onsubmit="verifyPinAndUnlock(event)" class="space-y-3">
+            <input id="gate-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••"
+              class="w-full text-center tracking-[0.6em] text-xl font-mono font-bold py-3.5 px-4 rounded-2xl bg-paper border border-editorial text-ink focus:outline-none focus:border-pine" />
+            <p id="gate-pin-error" class="hidden text-xs font-semibold text-terra text-center">
+              Falsche PIN – bitte versuche es erneut.
+            </p>
+            <button type="submit"
+              class="w-full py-3.5 px-5 rounded-2xl bg-pine hover:bg-pine-light text-white font-semibold text-sm shadow-editorial transition">
+              Los freischalten
+            </button>
+          </form>
+        </div>
+
+        <!-- Gate B: Freundliche Namensbestätigung (wenn Teilnehmer KEINE PIN gesetzt hat) -->
+        <div id="draw-confirm-gate" class="hidden bg-surface rounded-3xl p-5 sm:p-6 shadow-card border border-editorial space-y-4 animate-fade-up">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-pine bg-pine-soft px-2.5 py-0.5 rounded-full">
+            🔓 Ohne PIN
+          </span>
+
+          <div>
+            <h2 class="font-serif text-lg font-bold text-ink">
+              Bist du wirklich <span id="gate-confirm-name">Wannes</span>?
+            </h2>
+            <p class="text-xs text-ink-muted mt-1 leading-relaxed">
+              Kurze Sicherheitsfrage, damit niemand aus Versehen den falschen Namen antippt und ein fremdes Los sieht.
+            </p>
+          </div>
+
+          <button type="button" onclick="confirmIdentityAndUnlock()"
+            class="w-full py-3.5 px-5 rounded-2xl bg-pine hover:bg-pine-light text-white font-semibold text-sm shadow-editorial transition">
+            Ja, ich bin <span id="gate-confirm-btn-name">Wannes</span> – Los öffnen
+          </button>
+        </div>
+
+        <!-- Entsperrter Bereich: Versiegelte/Aufgedeckte Loskarte + Anonymer Rückkanal -->
+        <div id="draw-unlocked-area" class="hidden space-y-5 animate-fade-up">
+
+          <!-- Versiegelte Karte (vor dem Antippen) -->
+          <div id="draw-sealed-card" onclick="revealDrawCard()" role="button" tabindex="0"
+            onkeydown="if(event.key==='Enter'||event.key===' ') revealDrawCard()"
+            class="sealed-envelope rounded-3xl p-7 sm:p-8 text-white shadow-editorial cursor-pointer select-none text-center space-y-4 transition transform hover:-translate-y-0.5">
+            <div class="w-14 h-14 rounded-full bg-terra text-white font-serif font-bold text-xl flex items-center justify-center mx-auto shadow-md ring-4 ring-white/15">
+              ✦
+            </div>
+            <div class="space-y-1">
+              <p class="text-[11px] uppercase tracking-widest text-white/75 font-semibold">
+                Geheimes Wichtel-Los für <span id="sealed-for-name">Florian</span>
+              </p>
+              <h2 class="font-serif text-2xl font-bold">Tippe hier, um dein Los zu öffnen</h2>
+            </div>
+            <span class="inline-block text-xs font-semibold bg-white/15 hover:bg-white/25 px-4 py-2 rounded-full transition">
+              Umschlag aufdecken ✨
+            </span>
+          </div>
+
+          <!-- Aufgedeckte Loskarte (nach dem Antippen) -->
+          <div id="draw-revealed-card" class="hidden bg-surface rounded-3xl p-6 shadow-card border-2 border-pine/20 space-y-4 animate-fade-up">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-terra bg-terra-soft px-2.5 py-1 rounded-full">
+                Dein Wichtelkind
+              </span>
+              <button type="button" onclick="hideDrawCard()"
+                class="text-xs font-semibold text-ink-muted hover:text-ink underline">
+                Wieder verdecken
+              </button>
+            </div>
+
+            <div class="bg-paper rounded-2xl p-5 border border-editorial text-center space-y-1">
+              <span class="text-xs text-ink-muted">Du beschenkst in dieser Runde:</span>
+              <h2 id="revealed-recipient-name" class="font-serif text-3xl font-bold text-pine tracking-tight">
+                Wannes
+              </h2>
+              <p class="text-xs text-ink-muted pt-1">
+                Budget: <strong id="revealed-budget" class="text-ink">20 €</strong> · bis <strong id="revealed-date" class="text-ink">24.12.2026</strong>
+              </p>
+            </div>
+
+            <!-- Wunschzettel & No-Gos des Wichtelkinds -->
+            <div class="space-y-2.5">
+              <div class="bg-pine-soft/55 rounded-2xl p-3.5 border border-pine/10">
+                <span class="block text-[11px] font-bold uppercase tracking-wider text-pine">Wunschzettel</span>
+                <p id="revealed-wishes" class="text-xs text-ink mt-1 leading-relaxed"></p>
+              </div>
+              <div class="bg-terra-soft/55 rounded-2xl p-3.5 border border-terra/15">
+                <span class="block text-[11px] font-bold uppercase tracking-wider text-terra">No-Gos & Allergien</span>
+                <p id="revealed-nogos" class="text-xs text-ink mt-1 leading-relaxed"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Anonymer Rückkanal (Fragen an Wichtelkind & Antworten) -->
+          <div class="bg-surface rounded-3xl p-5 sm:p-6 shadow-card border border-editorial space-y-4">
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted bg-sand px-2.5 py-0.5 rounded-full">
+                Anonymer Rückkanal
+              </span>
+              <h3 class="font-serif text-lg font-bold text-ink mt-1.5">Unauffällig nachfragen</h3>
+              <p class="text-xs text-ink-muted mt-0.5">
+                Stelle deinem Wichtelkind eine anonyme Frage (z. B. Kleidergröße oder Lieblingsschokolade), ohne dich zu verraten.
+              </p>
+            </div>
+
+            <!-- Nachrichtenverlauf -->
+            <div id="qa-thread" class="space-y-2.5"></div>
+
+            <!-- Neue anonyme Frage senden -->
+            <form onsubmit="sendAnonymousQuestion(event)" class="flex gap-2">
+              <input id="qa-question-input" type="text" placeholder="Anonyme Frage an dein Wichtelkind..."
+                class="flex-1 px-3.5 py-2.5 rounded-2xl bg-paper border border-editorial text-xs text-ink focus:outline-none focus:border-pine" />
+              <button type="submit"
+                class="px-4 py-2.5 rounded-2xl bg-pine hover:bg-pine-light text-white font-semibold text-xs transition shrink-0">
+                Senden
+              </button>
+            </form>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- TOAST-BENACHRICHTIGUNG & SHARE-FALLBACK-DIALOG                          -->
+  <!-- ======================================================================= -->
+  <div id="toast" role="status" aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] px-4 py-3 rounded-2xl bg-ink text-white text-xs font-semibold shadow-xl transition">
+  </div>
+
+  <div id="share-modal" class="fixed inset-0 z-50 hidden bg-ink/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+    <div class="bg-surface w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl border border-editorial space-y-4 animate-fade-up">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 id="share-modal-title" class="font-serif text-lg font-bold text-ink">Link teilen</h3>
+          <p id="share-modal-subtitle" class="text-xs text-ink-muted mt-0.5">
+            Kopiere den Text und füge ihn in einem beliebigen Chat oder per E-Mail ein:
+          </p>
+        </div>
+        <button type="button" onclick="closeShareModal()"
+          class="w-8 h-8 rounded-full bg-paper hover:bg-sand text-ink-muted font-bold text-sm flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <textarea id="share-modal-text" rows="4" readonly
+        class="w-full p-3.5 rounded-2xl bg-paper border border-editorial text-xs text-ink font-medium resize-none select-all"></textarea>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="copyFromShareModal()"
+          class="py-3 px-4 rounded-2xl bg-pine hover:bg-pine-light text-white font-semibold text-xs transition">
+          Text & Link kopieren
+        </button>
+        <button type="button" onclick="closeShareModal()"
+          class="py-3 px-4 rounded-2xl bg-sand hover:bg-[#EAE2D3] text-ink font-semibold text-xs transition">
+          Schließen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- INTERAKTIVE PROTOTYP-LOGIK (100% IN-MEMORY, OHNE COOKIES/STORAGE)       -->
+  <!-- ======================================================================= -->
+  <script>
+    'use strict';
+
+    // Ausgangszustand des Prototyps (2 Personen mit optionaler PIN, 2 ohne PIN)
+    const createInitialState = () => ({
+      activeTab: 'setup',
+      setupLinksGenerated: false,
+      round: {
+        slug: 'xmas26',
+        adminToken: 'k9f8x2a4',
+        title: 'Familie Weihnachten 2026',
+        budget: '20',
+        isCustomBudget: false,
+        customBudget: '25 €',
+        date: '2026-12-24',
+        organizer: 'Florian',
+        drawn: false
+      },
+      participants: [
+        {
+          id: 'p1',
+          name: 'Florian',
+          pin: '1111',
+          wishes: 'Gute Kaffeebohnen, Kochbuch oder warme Wandersocken',
+          nogos: 'Keine Deko-Staubfänger'
+        },
+        {
+          id: 'p2',
+          name: 'Bieke',
+          pin: '2222',
+          wishes: 'Duftkerzen (Zeder/Tanne), dunkle Schokolade, Roman',
+          nogos: 'Kein Marzipan'
+        },
+        {
+          id: 'p3',
+          name: 'Wannes',
+          pin: '',
+          wishes: 'Craft-Beer-Box, Brettspiel-Erweiterung oder Kaffeebecher',
+          nogos: 'Keine Nüsse'
+        },
+        {
+          id: 'p4',
+          name: 'Sacha',
+          pin: '',
+          wishes: 'Kräutertee, Notizbuch mit Punktraster, Olivenöl',
+          nogos: 'Kein Alkohol'
+        }
+      ],
+      // Bidirektionale Ausschluss-Paare: [idA, idB]
+      exclusions: [['p1', 'p2']],
+      // Zuordnung nach Ziehung: { giverId: recipientId }
+      assignments: {},
+      // UI-Status für Tab 4 ("Mein Los")
+      drawView: {
+        selectedParticipantId: 'p1',
+        unlockedForId: null,
+        cardRevealed: false
+      },
+      // Anonyme Fragen pro Empfänger: { recipientId: [{ id, fromGiverId, question, answer }] }
+      qaByRecipient: {
+        p3: [
+          {
+            id: 'q1',
+            fromGiverId: 'p1',
+            question: 'Welche Schuhgröße hast du eigentlich für Socken?',
+            answer: 'Größe 43! Danke fürs Nachfragen 🙂'
+          }
+        ]
+      }
+    });
+
+    let state = createInitialState();
+    let toastTimer = null;
+
+    // -------------------------------------------------------------------------
+    // HILFSFUNKTIONEN (URLS, FORMATIERUNG, TOAST & NEUTRALES SHARING)
+    // -------------------------------------------------------------------------
+    function getRoundUrl() {
+      return `https://wichtel.app/${state.round.slug}`;
+    }
+
+    function getAdminUrl() {
+      return `https://wichtel.app/${state.round.slug}/admin/${state.round.adminToken}`;
+    }
+
+    function getFormattedBudget() {
+      return state.round.isCustomBudget
+        ? (state.round.customBudget.trim() || 'Individuell')
+        : `${state.round.budget} €`;
+    }
+
+    function formatDateDE(isoDate) {
+      if (!isoDate || !isoDate.includes('-')) return isoDate || '24.12.2026';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}.${m}.${y}`;
+    }
+
+    function showToast(message, isError = false) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = message;
+      el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-4 py-3 rounded-2xl text-white text-xs font-semibold shadow-xl transition ${
+        isError ? 'bg-terra' : 'bg-ink'
+      }`;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function copyTextFallback(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } catch (_) {
+        // Ignorieren, falls Clipboard blockiert ist
+      }
+      document.body.removeChild(textarea);
+    }
+
+    async function neutralShare({ title, text, url, subtitle, copyToast }) {
+      const fullMessage = url ? `${text}\n${url}` : text;
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text, url });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      // Desktop- / iFrame-Fallback: sauberes Modal zum Kopieren
+      document.getElementById('share-modal-title').textContent = title;
+      document.getElementById('share-modal-subtitle').textContent =
+        subtitle || 'Kopiere den Text und füge ihn in einem beliebigen Chat oder per E-Mail ein:';
+      document.getElementById('share-modal-text').value = fullMessage;
+      document.getElementById('share-modal').classList.remove('hidden');
+      copyTextFallback(fullMessage);
+      if (copyToast) showToast(copyToast);
+    }
+
+    function closeShareModal() {
+      document.getElementById('share-modal').classList.add('hidden');
+    }
+
+    function copyFromShareModal() {
+      const text = document.getElementById('share-modal-text').value;
+      copyTextFallback(text);
+      showToast('In die Zwischenablage kopiert');
+      closeShareModal();
+    }
+
+    function copyRoundLink() {
+      copyTextFallback(getRoundUrl());
+      showToast('Runden-Link kopiert');
+    }
+
+    function shareRoundInvite() {
+      neutralShare({
+        title: `Einladung: ${state.round.title}`,
+        text: `🎁 Einladung zum Wichteln „${state.round.title}“ (Budget: ${getFormattedBudget()}, Bescherung: ${formatDateDE(state.round.date)}). Trag dich hier ein:`,
+        url: getRoundUrl(),
+        copyToast: 'Einladungstext & Runden-Link kopiert'
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // NAVIGATION & DEMO-RESET
+    // -------------------------------------------------------------------------
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+
+      ['setup', 'join', 'admin', 'draw'].forEach(name => {
+        const section = document.getElementById(`view-${name}`);
+        if (section) {
+          section.classList.toggle('hidden', name !== tabName);
+        }
+      });
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.className = isActive
+          ? 'nav-tab py-2 px-1.5 rounded-xl text-xs font-semibold transition text-center bg-surface text-pine shadow-xs relative'
+          : 'nav-tab py-2 px-1.5 rounded-xl text-xs font-semibold transition text-center text-ink-muted hover:text-ink relative';
+      });
+
+      renderAll();
+    }
+
+    function resetDemo() {
+      state = createInitialState();
+      resetJoinForm();
+      switchTab('setup');
+      showToast('Demo auf Ausgangszustand zurückgesetzt');
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 1: SETUP
+    // -------------------------------------------------------------------------
+    function selectBudget(val) {
+      if (val === 'custom') {
+        state.round.isCustomBudget = true;
+      } else {
+        state.round.isCustomBudget = false;
+        state.round.budget = val;
+      }
+      renderSetup();
+    }
+
+    function updateCustomBudget(val) {
+      state.round.customBudget = val;
+    }
+
+    function createRoundAndShowLinks() {
+      const title = document.getElementById('setup-title').value.trim();
+      const date = document.getElementById('setup-date').value;
+      const organizer = document.getElementById('setup-organizer').value.trim();
+
+      if (!title) {
+        showToast('Bitte gib einen Namen für die Runde ein', true);
+        return;
+      }
+
+      state.round.title = title;
+      state.round.date = date || '2026-12-24';
+      state.round.organizer = organizer || 'Florian';
+      state.setupLinksGenerated = true;
+
+      renderAll();
+      showToast('Runde erstellt! Runden-Link & geheimer Admin-Link sind bereit.');
+
+      const linksEl = document.getElementById('setup-links-result');
+      if (linksEl) {
+        linksEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function shareAdminLink() {
+      neutralShare({
+        title: `Admin-Zugang: ${state.round.title}`,
+        text: `🔐 Mein geheimer Admin-Link für die Wichtelrunde „${state.round.title}“ (nicht in die Gruppe teilen!):`,
+        url: getAdminUrl(),
+        subtitle: 'Speichere diesen Link in deinen Notizen oder Gespeicherten Nachrichten:',
+        copyToast: 'Geheimer Admin-Link kopiert'
+      });
+    }
+
+    function renderSetup() {
+      document.getElementById('setup-title').value = state.round.title;
+      document.getElementById('setup-date').value = state.round.date;
+      document.getElementById('setup-organizer').value = state.round.organizer;
+
+      const customInput = document.getElementById('setup-custom-budget');
+      if (state.round.isCustomBudget) {
+        customInput.classList.remove('hidden');
+        customInput.value = state.round.customBudget;
+      } else {
+        customInput.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.budget-chip').forEach(btn => {
+        const text = btn.textContent.trim();
+        const active = state.round.isCustomBudget
+          ? text === 'Individuell'
+          : text === `${state.round.budget} €`;
+        btn.className = active
+          ? 'budget-chip py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition bg-pine text-white border-pine shadow-xs'
+          : 'budget-chip py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition bg-paper text-ink border-black/10 hover:border-pine/40';
+      });
+
+      const linksBox = document.getElementById('setup-links-result');
+      if (state.setupLinksGenerated) {
+        linksBox.classList.remove('hidden');
+        document.getElementById('setup-public-url').textContent = getRoundUrl();
+        document.getElementById('setup-admin-url').textContent = getAdminUrl();
+      } else {
+        linksBox.classList.add('hidden');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 2: SELBST-BEITRITT
+    // -------------------------------------------------------------------------
+    function handleSelfJoin(event) {
+      event.preventDefault();
+      if (state.round.drawn) {
+        showToast('Die Runde wurde bereits ausgelost', true);
+        return;
+      }
+
+      const nameInput = document.getElementById('join-name');
+      const pinInput = document.getElementById('join-pin');
+      const wishesInput = document.getElementById('join-wishes');
+      const nogosInput = document.getElementById('join-nogos');
+
+      const name = nameInput.value.trim();
+      const pin = pinInput.value.trim();
+
+      if (!name) {
+        showToast('Bitte gib deinen Vornamen ein', true);
+        return;
+      }
+
+      if (pin && !/^\d{4}$/.test(pin)) {
+        showToast('Die optionale PIN muss aus genau 4 Ziffern bestehen', true);
+        return;
+      }
+
+      const duplicate = state.participants.some(
+        p => p.name.toLowerCase() === name.toLowerCase()
+      );
+      if (duplicate) {
+        showToast(`Der Name „${name}“ ist schon in der Runde`, true);
+        return;
+      }
+
+      const newId = 'p' + Date.now().toString(36);
+      state.participants.push({
+        id: newId,
+        name,
+        pin,
+        wishes: wishesInput.value.trim(),
+        nogos: nogosInput.value.trim()
+      });
+
+      state.drawView.selectedParticipantId = newId;
+      state.drawView.unlockedForId = null;
+      state.drawView.cardRevealed = false;
+
+      document.getElementById('join-form').classList.add('hidden');
+      document.getElementById('join-success').classList.remove('hidden');
+      document.getElementById('join-success-name').textContent = name;
+      document.getElementById('join-success-note').textContent = pin
+        ? `Deine 4-stellige PIN (${pin}) ist aktiv. Sobald ausgelost wurde, öffnest du denselben Runden-Link und schaltest dein Los damit frei.`
+        : 'Du hast keine PIN gesetzt – sobald ausgelost wurde, öffnest du denselben Runden-Link und tippst direkt auf deinen Namen.';
+
+      renderAll();
+      showToast(`${name} wurde zur Runde hinzugefügt`);
+    }
+
+    function resetJoinForm() {
+      const form = document.getElementById('join-form');
+      if (form) form.reset();
+      if (!state.round.drawn) {
+        document.getElementById('join-form').classList.remove('hidden');
+        document.getElementById('join-success').classList.add('hidden');
+      }
+    }
+
+    function renderJoin() {
+      document.getElementById('join-round-title').textContent = state.round.title;
+      document.getElementById('join-organizer').textContent = state.round.organizer;
+      document.getElementById('join-budget').textContent = getFormattedBudget();
+      document.getElementById('join-date').textContent = formatDateDE(state.round.date);
+      document.getElementById('join-roster-count').textContent = state.participants.length;
+
+      const badge = document.getElementById('join-status-badge');
+      if (state.round.drawn) {
+        badge.textContent = '🔒 Geschlossen – ausgelost';
+        badge.className = 'text-[11px] font-semibold text-terra bg-terra-soft px-2.5 py-1 rounded-full';
+        document.getElementById('join-form').classList.add('hidden');
+        document.getElementById('join-success').classList.add('hidden');
+        document.getElementById('join-locked').classList.remove('hidden');
+      } else {
+        badge.textContent = '● Offener Beitritt';
+        badge.className = 'text-[11px] font-semibold text-pine bg-pine-soft px-2.5 py-1 rounded-full';
+        document.getElementById('join-locked').classList.add('hidden');
+        if (document.getElementById('join-success').classList.contains('hidden')) {
+          document.getElementById('join-form').classList.remove('hidden');
+        }
+      }
+
+      const pillsContainer = document.getElementById('join-roster-pills');
+      pillsContainer.innerHTML = state.participants
+        .map(
+          p => `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-paper border border-editorial text-xs font-medium text-ink">
+            <span class="w-1.5 h-1.5 rounded-full bg-pine"></span>
+            ${escapeHtml(p.name)}
+          </span>`
+        )
+        .join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // BACKTRACKING-DERANGEMENT & AUSSCHLUSS-PRÜFUNG
+    // -------------------------------------------------------------------------
+    function isExcluded(giverId, recipientId) {
+      if (giverId === recipientId) return true;
+      return state.exclusions.some(
+        ([a, b]) =>
+          (a === giverId && b === recipientId) ||
+          (b === giverId && a === recipientId)
+      );
+    }
+
+    function solveDerangement() {
+      const n = state.participants.length;
+      if (n < 3) return null;
+
+      // Sortiere nach wenigsten gültigen Empfängern (Fail-First-Heuristik)
+      const givers = [...state.participants].sort((a, b) => {
+        const countA = state.participants.filter(r => !isExcluded(a.id, r.id)).length;
+        const countB = state.participants.filter(r => !isExcluded(b.id, r.id)).length;
+        return countA - countB;
+      });
+
+      const used = new Set();
+      const result = {};
+
+      function backtrack(idx) {
+        if (idx === n) return true;
+        const giver = givers[idx];
+
+        // Zufällige Reihenfolge der Kandidaten für echte Auslosung
+        const candidates = state.participants
+          .filter(r => !used.has(r.id) && !isExcluded(giver.id, r.id))
+          .sort(() => Math.random() - 0.5);
+
+        for (const cand of candidates) {
+          used.add(cand.id);
+          result[giver.id] = cand.id;
+          if (backtrack(idx + 1)) return true;
+          used.delete(cand.id);
+          delete result[giver.id];
+        }
+        return false;
+      }
+
+      return backtrack(0) ? result : null;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 3: ADMIN-LOBBY
+    // -------------------------------------------------------------------------
+    function removeParticipantPin(participantId) {
+      const person = state.participants.find(p => p.id === participantId);
+      if (!person) return;
+      person.pin = '';
+      if (state.drawView.selectedParticipantId === participantId) {
+        state.drawView.unlockedForId = null;
+        state.drawView.cardRevealed = false;
+      }
+      renderAll();
+      showToast(`PIN für ${person.name} entfernt – Los ist jetzt ohne PIN erreichbar`);
+    }
+
+    function removeParticipant(participantId) {
+      if (state.round.drawn) {
+        showToast('Nach der Auslosung können keine Personen entfernt werden', true);
+        return;
+      }
+      if (state.participants.length <= 3) {
+        showToast('Mindestens 3 Teilnehmende sind für Wichteln nötig', true);
+        return;
+      }
+      const person = state.participants.find(p => p.id === participantId);
+      state.participants = state.participants.filter(p => p.id !== participantId);
+      state.exclusions = state.exclusions.filter(
+        ([a, b]) => a !== participantId && b !== participantId
+      );
+      if (state.drawView.selectedParticipantId === participantId) {
+        state.drawView.selectedParticipantId = state.participants[0]?.id || null;
+      }
+      renderAll();
+      if (person) showToast(`${person.name} wurde entfernt`);
+    }
+
+    function addExclusion() {
+      if (state.round.drawn) {
+        showToast('Ausschlüsse können nur vor der Auslosung geändert werden', true);
+        return;
+      }
+      const a = document.getElementById('excl-person-a').value;
+      const b = document.getElementById('excl-person-b').value;
+
+      if (!a || !b || a === b) {
+        showToast('Bitte wähle zwei verschiedene Personen aus', true);
+        return;
+      }
+
+      const exists = state.exclusions.some(
+        ([x, y]) => (x === a && y === b) || (x === b && y === a)
+      );
+      if (exists) {
+        showToast('Diese Ausschluss-Regel existiert bereits', true);
+        return;
+      }
+
+      state.exclusions.push([a, b]);
+      renderAdmin();
+      showToast('Ausschluss-Regel hinzugefügt');
+    }
+
+    function removeExclusion(index) {
+      if (state.round.drawn) return;
+      state.exclusions.splice(index, 1);
+      renderAdmin();
+    }
+
+    function runSecretDraw() {
+      const solution = solveDerangement();
+      if (!solution) {
+        showToast('Keine gültige Auslosung möglich – bitte Regeln prüfen', true);
+        return;
+      }
+
+      state.assignments = solution;
+      state.round.drawn = true;
+      state.drawView.unlockedForId = null;
+      state.drawView.cardRevealed = false;
+
+      renderAll();
+      showToast('Auslosung erfolgreich! Wechsle zu „4. Mein Los“ zum Testen.');
+    }
+
+    function resetDrawOnly() {
+      state.round.drawn = false;
+      state.assignments = {};
+      state.drawView.unlockedForId = null;
+      state.drawView.cardRevealed = false;
+      renderAll();
+      showToast('Auslosung zurückgesetzt – Runde ist wieder offen');
+    }
+
+    function shareDrawAnnouncement() {
+      neutralShare({
+        title: `Auslosung gestartet: ${state.round.title}`,
+        text: `🎲 Die Lose für „${state.round.title}“ wurden gezogen! Öffne jetzt unseren Runden-Link, tippe auf deinen Namen und decke dein geheimes Wichtelkind auf:`,
+        url: getRoundUrl(),
+        copyToast: 'Hinweistext & Runden-Link kopiert'
+      });
+    }
+
+    function renderAdmin() {
+      document.getElementById('admin-round-title').textContent = state.round.title;
+      document.getElementById('admin-budget').textContent = getFormattedBudget();
+      document.getElementById('admin-date').textContent = formatDateDE(state.round.date);
+      document.getElementById('admin-organizer').textContent = state.round.organizer;
+      document.getElementById('admin-token-pill').textContent = `/admin/${state.round.adminToken}`;
+      document.getElementById('admin-round-url').value = getRoundUrl();
+      document.getElementById('admin-participant-count').textContent = state.participants.length;
+
+      const linkStatus = document.getElementById('admin-link-status');
+      linkStatus.textContent = state.round.drawn ? '🔒 Geschlossen (ausgelost)' : '● Beitritt offen';
+      linkStatus.className = state.round.drawn
+        ? 'text-[11px] font-semibold text-terra'
+        : 'text-[11px] font-semibold text-pine';
+
+      // Teilnehmerliste
+      const listEl = document.getElementById('admin-participant-list');
+      listEl.innerHTML = state.participants
+        .map(p => {
+          const initials = p.name.slice(0, 2).toUpperCase();
+          const hasPin = Boolean(p.pin);
+          return `
+            <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-paper border border-editorial">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-pine-soft text-pine font-bold text-xs flex items-center justify-center shrink-0">
+                  ${escapeHtml(initials)}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-ink truncate">${escapeHtml(p.name)}</div>
+                  <div class="flex items-center gap-2 text-[11px] text-ink-muted">
+                    <span>${p.wishes ? '📝 Wunschzettel' : 'Kein Wunschzettel'}</span>
+                    <span>·</span>
+                    <span class="${hasPin ? 'text-terra font-semibold' : 'text-pine font-medium'}">
+                      ${hasPin ? '🔐 PIN aktiv' : '🔓 Ohne PIN'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${
+                  hasPin
+                    ? `<button type="button" onclick="removeParticipantPin('${p.id}')"
+                        class="px-2.5 py-1.5 rounded-xl bg-surface hover:bg-terra-soft text-terra border border-editorial text-[11px] font-semibold transition"
+                        title="Vergessene PIN spoilerfrei entfernen">
+                        🔓 PIN entfernen
+                      </button>`
+                    : ''
+                }
+                ${
+                  !state.round.drawn
+                    ? `<button type="button" onclick="removeParticipant('${p.id}')"
+                        class="w-7 h-7 rounded-xl hover:bg-terra-soft text-ink-muted hover:text-terra text-xs font-bold transition flex items-center justify-center"
+                        title="Person entfernen">
+                        ✕
+                      </button>`
+                    : ''
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      // Ausschluss-Chips
+      const exclListEl = document.getElementById('admin-exclusions-list');
+      if (state.exclusions.length === 0) {
+        exclListEl.innerHTML =
+          '<span class="text-xs text-ink-muted italic">Keine Ausschlüsse festgelegt – jeder kann jeden ziehen.</span>';
+      } else {
+        exclListEl.innerHTML = state.exclusions
+          .map(([idA, idB], idx) => {
+            const pA = state.participants.find(p => p.id === idA);
+            const pB = state.participants.find(p => p.id === idB);
+            if (!pA || !pB) return '';
+            return `
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-terra-soft text-terra text-xs font-semibold">
+                <span>${escapeHtml(pA.name)} ↔ ${escapeHtml(pB.name)}</span>
+                ${
+                  !state.round.drawn
+                    ? `<button type="button" onclick="removeExclusion(${idx})" class="hover:text-ink font-bold">✕</button>`
+                    : ''
+                }
+              </span>
+            `;
+          })
+          .join('');
+      }
+
+      // Dropdowns befüllen
+      const selectA = document.getElementById('excl-person-a');
+      const selectB = document.getElementById('excl-person-b');
+      const prevA = selectA.value;
+      const prevB = selectB.value;
+
+      const optionsHtml = state.participants
+        .map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`)
+        .join('');
+      selectA.innerHTML = optionsHtml;
+      selectB.innerHTML = optionsHtml;
+
+      if (state.participants.some(p => p.id === prevA)) selectA.value = prevA;
+      if (state.participants.some(p => p.id === prevB)) {
+        selectB.value = prevB;
+      } else if (state.participants.length > 1) {
+        selectB.value = state.participants[1].id;
+      }
+
+      document
+        .getElementById('admin-exclusion-controls')
+        .classList.toggle('hidden', state.round.drawn);
+
+      // Live-Lösbarkeitsprüfung
+      const solvable = Boolean(solveDerangement());
+      const banner = document.getElementById('admin-solvability-banner');
+      const drawBtn = document.getElementById('btn-run-draw');
+
+      if (solvable) {
+        banner.className =
+          'px-3.5 py-2.5 rounded-2xl text-xs font-medium flex items-center gap-2 bg-pine-soft text-pine';
+        banner.innerHTML = '<span>✓</span><span>Gültige Auslosung mit diesen Regeln möglich.</span>';
+        drawBtn.disabled = false;
+      } else {
+        banner.className =
+          'px-3.5 py-2.5 rounded-2xl text-xs font-medium flex items-center gap-2 bg-terra-soft text-terra';
+        banner.innerHTML =
+          '<span>⚠</span><span>Keine gültige Auslosung möglich – bitte Ausschluss-Regeln reduzieren.</span>';
+        drawBtn.disabled = true;
+      }
+
+      // Vor- vs. Nach-Auslosung-Ansicht
+      document.getElementById('admin-pre-draw').classList.toggle('hidden', state.round.drawn);
+      document.getElementById('admin-post-draw').classList.toggle('hidden', !state.round.drawn);
+
+      // Kleiner Punkt im Navigations-Tab "4. Mein Los" wenn ausgelost
+      document.getElementById('nav-draw-dot').classList.toggle('hidden', !state.round.drawn);
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 4: MEIN LOS (OPTIONAL PIN-GATE / BESTÄTIGUNG + ENTHÜLLUNG + Q&A)
+    // -------------------------------------------------------------------------
+    function selectDrawParticipant(participantId) {
+      state.drawView.selectedParticipantId = participantId;
+      state.drawView.unlockedForId = null;
+      state.drawView.cardRevealed = false;
+      const pinInput = document.getElementById('gate-pin-input');
+      if (pinInput) pinInput.value = '';
+      document.getElementById('gate-pin-error').classList.add('hidden');
+      renderDraw();
+    }
+
+    function verifyPinAndUnlock(event) {
+      event.preventDefault();
+      const person = state.participants.find(
+        p => p.id === state.drawView.selectedParticipantId
+      );
+      if (!person) return;
+
+      const entered = document.getElementById('gate-pin-input').value.trim();
+      if (entered === person.pin) {
+        state.drawView.unlockedForId = person.id;
+        state.drawView.cardRevealed = false;
+        document.getElementById('gate-pin-error').classList.add('hidden');
+        renderDraw();
+      } else {
+        document.getElementById('gate-pin-error').classList.remove('hidden');
+      }
+    }
+
+    function confirmIdentityAndUnlock() {
+      const person = state.participants.find(
+        p => p.id === state.drawView.selectedParticipantId
+      );
+      if (!person) return;
+      state.drawView.unlockedForId = person.id;
+      state.drawView.cardRevealed = false;
+      renderDraw();
+    }
+
+    function revealDrawCard() {
+      state.drawView.cardRevealed = true;
+      renderDraw();
+    }
+
+    function hideDrawCard() {
+      state.drawView.cardRevealed = false;
+      renderDraw();
+    }
+
+    function sendAnonymousQuestion(event) {
+      event.preventDefault();
+      const giverId = state.drawView.unlockedForId;
+      if (!giverId) return;
+      const recipientId = state.assignments[giverId];
+      if (!recipientId) return;
+
+      const input = document.getElementById('qa-question-input');
+      const question = input.value.trim();
+      if (!question) return;
+
+      if (!state.qaByRecipient[recipientId]) {
+        state.qaByRecipient[recipientId] = [];
+      }
+
+      state.qaByRecipient[recipientId].push({
+        id: 'q' + Date.now().toString(36),
+        fromGiverId: giverId,
+        question,
+        answer: ''
+      });
+
+      input.value = '';
+      renderDraw();
+      showToast('Anonyme Frage gesendet');
+    }
+
+    function simulateRecipientReply(recipientId, questionId) {
+      const list = state.qaByRecipient[recipientId] || [];
+      const item = list.find(q => q.id === questionId);
+      const recipient = state.participants.find(p => p.id === recipientId);
+      if (!item || !recipient) return;
+
+      item.answer = `Antwort von ${recipient.name}: Passt super für mich, vielen Dank für die Rücksicht! 😊`;
+      renderDraw();
+      showToast('Antwort des Wichtelkinds simuliert');
+    }
+
+    function renderDraw() {
+      const notReadyEl = document.getElementById('draw-not-ready');
+      const readyWrapper = document.getElementById('draw-ready-wrapper');
+
+      if (!state.round.drawn) {
+        notReadyEl.classList.remove('hidden');
+        readyWrapper.classList.add('hidden');
+        return;
+      }
+
+      notReadyEl.classList.add('hidden');
+      readyWrapper.classList.remove('hidden');
+
+      if (
+        !state.drawView.selectedParticipantId ||
+        !state.participants.some(p => p.id === state.drawView.selectedParticipantId)
+      ) {
+        state.drawView.selectedParticipantId = state.participants[0]?.id || null;
+      }
+
+      const selected = state.participants.find(
+        p => p.id === state.drawView.selectedParticipantId
+      );
+
+      // Teilnehmer-Pills
+      const pillsEl = document.getElementById('draw-participant-pills');
+      pillsEl.innerHTML = state.participants
+        .map(p => {
+          const isSelected = p.id === state.drawView.selectedParticipantId;
+          const hasPin = Boolean(p.pin);
+          return `
+            <button type="button" onclick="selectDrawParticipant('${p.id}')"
+              class="px-3.5 py-2 rounded-2xl text-xs font-semibold border transition flex items-center gap-1.5 ${
+                isSelected
+                  ? 'bg-pine text-white border-pine shadow-xs'
+                  : 'bg-paper text-ink border-editorial hover:border-pine/40'
+              }">
+              <span>${hasPin ? '🔐' : '🔓'}</span>
+              <span>${escapeHtml(p.name)}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      const pinGate = document.getElementById('draw-pin-gate');
+      const confirmGate = document.getElementById('draw-confirm-gate');
+      const unlockedArea = document.getElementById('draw-unlocked-area');
+
+      if (!selected) return;
+
+      const isUnlocked = state.drawView.unlockedForId === selected.id;
+
+      if (!isUnlocked) {
+        unlockedArea.classList.add('hidden');
+        if (selected.pin) {
+          confirmGate.classList.add('hidden');
+          pinGate.classList.remove('hidden');
+          document.getElementById('gate-pin-name').textContent = selected.name;
+          document.getElementById('draw-pin-demo-hint').textContent = `Demo-PIN: ${selected.pin}`;
+        } else {
+          pinGate.classList.add('hidden');
+          confirmGate.classList.remove('hidden');
+          document.getElementById('gate-confirm-name').textContent = selected.name;
+          document.getElementById('gate-confirm-btn-name').textContent = selected.name;
+        }
+        return;
+      }
+
+      // Entsperrt!
+      pinGate.classList.add('hidden');
+      confirmGate.classList.add('hidden');
+      unlockedArea.classList.remove('hidden');
+
+      const recipientId = state.assignments[selected.id];
+      const recipient = state.participants.find(p => p.id === recipientId);
+
+      document.getElementById('sealed-for-name').textContent = selected.name;
+      document
+        .getElementById('draw-sealed-card')
+        .classList.toggle('hidden', state.drawView.cardRevealed);
+      document
+        .getElementById('draw-revealed-card')
+        .classList.toggle('hidden', !state.drawView.cardRevealed);
+
+      if (recipient) {
+        document.getElementById('revealed-recipient-name').textContent = recipient.name;
+        document.getElementById('revealed-budget').textContent = getFormattedBudget();
+        document.getElementById('revealed-date').textContent = formatDateDE(state.round.date);
+        document.getElementById('revealed-wishes').textContent =
+          recipient.wishes || 'Kein Wunschzettel hinterlegt – du hast freie Hand!';
+        document.getElementById('revealed-nogos').textContent =
+          recipient.nogos || 'Keine Einschränkungen oder Allergien angegeben.';
+
+        // Anonymer Fragen-Verlauf für dieses Wichtelkind
+        const threadEl = document.getElementById('qa-thread');
+        const questions = (state.qaByRecipient[recipient.id] || []).filter(
+          q => q.fromGiverId === selected.id
+        );
+
+        if (questions.length === 0) {
+          threadEl.innerHTML =
+            '<p class="text-xs text-ink-muted bg-paper p-3 rounded-2xl border border-editorial">Noch keine anonymen Fragen gestellt.</p>';
+        } else {
+          threadEl.innerHTML = questions
+            .map(
+              q => `
+              <div class="bg-paper p-3.5 rounded-2xl border border-editorial space-y-2">
+                <div class="text-xs">
+                  <span class="font-bold text-pine">Deine anonyme Frage:</span>
+                  <span class="text-ink">${escapeHtml(q.question)}</span>
+                </div>
+                ${
+                  q.answer
+                    ? `<div class="text-xs bg-surface p-2.5 rounded-xl border border-editorial text-ink">
+                        ${escapeHtml(q.answer)}
+                      </div>`
+                    : `<div class="flex items-center justify-between gap-2 pt-0.5">
+                        <span class="text-[11px] text-ink-muted italic">Wartet auf Antwort von ${escapeHtml(recipient.name)}...</span>
+                        <button type="button" onclick="simulateRecipientReply('${recipient.id}', '${q.id}')"
+                          class="text-[11px] font-semibold text-terra hover:underline">
+                          Antwort simulieren
+                        </button>
+                      </div>`
+                }
+              </div>
+            `
+            )
+            .join('');
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // XSS-SCHUTZ & INITIALISIERUNG
+    // -------------------------------------------------------------------------
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderAll() {
+      renderSetup();
+      renderJoin();
+      renderAdmin();
+      renderDraw();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      switchTab('setup');
+    });
+  </script>
+</body>
+</html>

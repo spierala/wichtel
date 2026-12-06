@@ -1,0 +1,117 @@
+/* Selbst gehostete Schriften – keine Requests an Google Fonts o. Ä. */
+@import '@fontsource-variable/fraunces/opsz.css';
+@import '@fontsource/plus-jakarta-sans/latin-400.css';
+@import '@fontsource/plus-jakarta-sans/latin-500.css';
+@import '@fontsource/plus-jakarta-sans/latin-600.css';
+@import '@fontsource/plus-jakarta-sans/latin-700.css';
+
+@import 'tailwindcss';
+
+@theme {
+  --font-serif: 'Fraunces Variable', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+
+  --color-paper: #faf7f2;
+  --color-sand: #f2ece1;
+  --color-sand-dark: #eae2d3;
+  --color-surface: #ffffff;
+  --color-ink: #1c2421;
+  --color-ink-muted: #5c6964;
+
+  --color-pine: #14453d;
+  --color-pine-light: #1e5e53;
+  --color-pine-soft: #e7efea;
+
+  --color-terra: #c85a32;
+  --color-terra-dark: #a94723;
+  --color-terra-soft: #f9ece6;
+
+  --shadow-card: 0 8px 28px -6px rgba(20, 69, 61, 0.08), 0 2px 6px -1px rgba(20, 69, 61, 0.04);
+  --shadow-editorial: 0 10px 24px -6px rgba(20, 69, 61, 0.22);
+
+  --animate-fade-up: fade-up 0.28s ease-out both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+  }
+
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background-color: rgb(20 69 61 / 0.15);
+    color: var(--color-pine);
+  }
+
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+}
+
+@utility border-editorial {
+  border-color: rgb(20 69 61 / 0.12);
+}
+
+/* Wiederverwendbare Bausteine im Stil des Prototyps (Tailwind v4 @utility) */
+@utility card {
+  @apply rounded-3xl border border-editorial bg-surface p-5 shadow-card sm:p-6;
+}
+
+@utility badge {
+  @apply inline-block rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wider uppercase;
+}
+
+@utility label {
+  @apply block text-xs font-semibold text-ink;
+}
+
+@utility input {
+  @apply w-full rounded-2xl border border-editorial bg-paper px-3.5 py-3 text-sm font-medium text-ink transition placeholder:text-ink-muted/60 focus:border-pine focus:outline-none;
+}
+
+@utility btn {
+  @apply flex items-center justify-center gap-2 rounded-2xl font-semibold transition disabled:cursor-not-allowed disabled:opacity-45;
+}
+
+@utility btn-primary {
+  @apply btn bg-pine text-white hover:bg-pine-light;
+}
+
+@utility btn-terra {
+  @apply btn bg-terra text-white hover:bg-terra-dark;
+}
+
+@utility btn-soft {
+  @apply btn bg-sand text-ink hover:bg-sand-dark;
+}
+
+/* Größen getrennt von Farben, damit sich Utilities nicht überschreiben */
+@utility btn-lg {
+  @apply w-full px-5 py-3.5 text-sm shadow-editorial;
+}
+
+@utility btn-sm {
+  @apply px-3.5 py-3 text-xs;
+}
+
+@utility sealed-envelope {
+  background:
+    radial-gradient(circle at top right, rgba(200, 90, 50, 0.1), transparent 55%),
+    linear-gradient(155deg, #14453d 0%, #0e332d 100%);
+}

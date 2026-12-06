@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+backend/dist/
+backend/public/
+backend/data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

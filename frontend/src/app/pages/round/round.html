@@ -1,0 +1,470 @@
+@if (loadError(); as error) {
+  <section class="card animate-fade-up space-y-4 text-center">
+    <div
+      class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-terra-soft text-xl"
+    >
+      🔍
+    </div>
+    <h1 class="font-serif text-xl font-bold text-ink">Runde nicht gefunden</h1>
+    <p class="text-xs leading-relaxed text-ink-muted">{{ error }}</p>
+    <p class="text-[11px] text-ink-muted">
+      Abgeschlossene Runden werden 14 Tage nach der Bescherung automatisch gelöscht.
+    </p>
+    <a routerLink="/" class="btn-primary btn-lg">Neue Wichtelrunde erstellen</a>
+  </section>
+} @else if (round(); as round) {
+  <section class="animate-fade-up space-y-5">
+    @if (!round.drawn) {
+      <!-- ============================================================ Beitritt -->
+      <div class="card space-y-5">
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="badge bg-terra-soft text-terra">Du bist eingeladen</span>
+            <span class="badge bg-pine-soft tracking-normal text-pine normal-case"
+              >● Offener Beitritt</span
+            >
+          </div>
+
+          <div>
+            <h1 class="font-serif text-2xl font-bold break-words text-ink">{{ round.title }}</h1>
+            <p class="mt-0.5 text-xs text-ink-muted">
+              @if (round.organizerName) {
+                Organisiert von <strong class="text-ink">{{ round.organizerName }}</strong> ·
+              }
+              Klassisches Wichteln
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 rounded-2xl border border-editorial bg-paper p-3">
+            <div>
+              <span class="block text-[10px] font-semibold tracking-wider text-ink-muted uppercase"
+                >Budget</span
+              >
+              <span class="text-sm font-bold text-ink">{{ budgetLabel(round.budget) }}</span>
+            </div>
+            <div>
+              <span class="block text-[10px] font-semibold tracking-wider text-ink-muted uppercase"
+                >Bescherung</span
+              >
+              <span class="text-sm font-bold text-ink">{{ formatDate(round.eventDate) }}</span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-ink-muted"
+                >Schon dabei ({{ round.participants.length }}):</span
+              >
+              <button
+                type="button"
+                class="text-[11px] font-semibold text-pine hover:underline"
+                (click)="shareRound()"
+              >
+                Link teilen
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              @for (p of round.participants; track p.id) {
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-full border border-editorial bg-paper px-2.5 py-1 text-xs font-medium text-ink"
+                >
+                  <span class="h-1.5 w-1.5 rounded-full bg-pine"></span>{{ p.name }}
+                </span>
+              } @empty {
+                <span class="text-xs text-ink-muted italic"
+                  >Noch niemand – sei die erste Person!</span
+                >
+              }
+            </div>
+          </div>
+        </div>
+
+        <hr class="border-editorial" />
+
+        @if (joined(); as joined) {
+          <div class="animate-fade-up space-y-4">
+            <div class="space-y-2 rounded-2xl border border-pine/20 bg-pine-soft/70 p-4">
+              <div class="flex items-center gap-2 text-sm font-bold text-pine">
+                <span>✓</span><span>Du bist dabei, {{ joined.name }}!</span>
+              </div>
+              @if (joinedPin(); as pin) {
+                <p
+                  class="rounded-xl border border-pine/10 bg-paper px-3 py-2 text-sm font-semibold text-ink"
+                >
+                  Deine PIN: <span class="font-mono tracking-widest">{{ pin }}</span>
+                </p>
+              }
+              <p class="text-xs leading-relaxed text-ink-muted">
+                @if (joined.hasPin) {
+                  @if (joinedPin()) {
+                    Deine PIN ist aktiv. Sobald ausgelost wurde, öffnest du einfach wieder diesen
+                    Runden-Link, tippst auf deinen Namen und schaltest dein Los mit der PIN frei.
+                  } @else {
+                    Deine PIN ist aktiv, aber auf diesem Gerät nicht verfügbar. Sobald ausgelost
+                    wurde, öffnest du wieder diesen Runden-Link und schaltest dein Los mit deiner
+                    PIN frei.
+                  }
+                } @else {
+                  Für dein Los ist keine PIN aktiv – sobald ausgelost wurde, öffnest du einfach
+                  wieder diesen Runden-Link und tippst auf deinen Namen.
+                }
+              </p>
+              <p class="text-[11px] text-ink-muted">
+                Tipp: Lass diesen Tab offen – er wechselt nach der Auslosung automatisch.
+              </p>
+            </div>
+            <button type="button" class="btn-soft btn-sm w-full" (click)="joinAnother()">
+              + Weitere Person eintragen
+            </button>
+          </div>
+        } @else if (participantId()) {
+          <div
+            class="rounded-2xl border border-terra/20 bg-terra-soft/50 p-4 text-sm leading-relaxed text-ink-muted"
+          >
+            Diese Teilnahme ist nicht mehr verfügbar. Vielleicht wurde die Person aus der Runde
+            entfernt.
+            <a
+              [routerLink]="['/r', slug()]"
+              class="mt-2 block font-semibold text-pine hover:underline"
+            >
+              Zur Runden-Seite
+            </a>
+          </div>
+        } @else {
+          <form class="space-y-4" (ngSubmit)="join()">
+            <div>
+              <h2 class="font-serif text-lg font-bold text-ink">In 15 Sekunden eintragen</h2>
+              <p class="mt-0.5 text-xs text-ink-muted">
+                Kein Account und kein zweiter Link nötig – derselbe Runden-Link zeigt dir später
+                dein Los.
+              </p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="join-name" class="label">Dein Vorname *</label>
+              <input
+                id="join-name"
+                name="name"
+                type="text"
+                class="input"
+                required
+                maxlength="40"
+                autocomplete="given-name"
+                placeholder="z. B. Marie"
+                [(ngModel)]="name"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="join-pin" class="label">
+                  4-stellige Geheim-PIN <span class="font-normal text-ink-muted">(optional)</span>
+                </label>
+                <span class="text-[11px] font-medium text-pine">Freiwillig</span>
+              </div>
+              <input
+                id="join-pin"
+                name="pin"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="4"
+                pattern="[0-9]{4}"
+                placeholder="z. B. 1234"
+                class="input font-mono tracking-widest"
+                [ngModel]="pin()"
+                (ngModelChange)="onPinInput($event, 'pin')"
+              />
+              <p class="text-[11px] leading-snug text-ink-muted">
+                Leer lassen = ohne PIN direkt öffnen. Mit PIN ist dein Los zusätzlich gegen
+                neugierige Blicke geschützt.
+              </p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="join-wishes" class="label">
+                Wunschzettel <span class="font-normal text-ink-muted">(optional)</span>
+              </label>
+              <textarea
+                id="join-wishes"
+                name="wishes"
+                rows="2"
+                maxlength="1000"
+                class="input resize-none py-2.5"
+                placeholder="Worüber freust du dich? (z. B. Bücher, Kaffee, Wollsocken)"
+                [(ngModel)]="wishes"
+              ></textarea>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="join-nogos" class="label">
+                No-Gos & Allergien <span class="font-normal text-ink-muted">(optional)</span>
+              </label>
+              <input
+                id="join-nogos"
+                name="nogos"
+                type="text"
+                maxlength="500"
+                class="input py-2.5"
+                placeholder="z. B. Keine Nüsse, kein Alkohol"
+                [(ngModel)]="nogos"
+              />
+            </div>
+
+            <button type="submit" class="btn-primary btn-lg" [disabled]="joining()">
+              {{ joining() ? 'Wird eingetragen …' : 'Jetzt eintragen' }}
+            </button>
+          </form>
+        }
+      </div>
+    } @else {
+      <!-- ============================================================ Nach der Auslosung -->
+      <div class="card space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="badge bg-pine-soft text-pine">🔒 Ausgelost</span>
+          <span class="truncate font-mono text-[11px] text-ink-muted">{{ displayUrl() }}</span>
+        </div>
+        <div>
+          <h1 class="font-serif text-xl font-bold break-words text-ink">{{ round.title }}</h1>
+          <p class="mt-0.5 text-xs text-ink-muted">
+            Budget: <strong class="text-ink">{{ budgetLabel(round.budget) }}</strong> · Bescherung:
+            <strong class="text-ink">{{ formatDate(round.eventDate) }}</strong>
+          </p>
+        </div>
+        <h2 class="pt-1 font-serif text-lg font-bold text-ink">Wer bist du?</h2>
+        <p class="text-xs text-ink-muted">Tippe auf deinen eigenen Namen, um dein Los zu öffnen.</p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          @for (p of round.participants; track p.id) {
+            <button
+              type="button"
+              (click)="select(p)"
+              [attr.aria-pressed]="selectedId() === p.id"
+              class="flex items-center gap-1.5 rounded-2xl border px-3.5 py-2 text-xs font-semibold transition"
+              [class]="
+                selectedId() === p.id
+                  ? 'border-pine bg-pine text-white shadow-xs'
+                  : 'border-editorial bg-paper text-ink hover:border-pine/40'
+              "
+            >
+              <span aria-hidden="true">{{ p.hasPin ? '🔐' : '🔓' }}</span><span>{{ p.name }}</span>
+            </button>
+          }
+        </div>
+        <p class="pt-1 text-[11px] text-ink-muted">
+          Neue Teilnehmende können sich nicht mehr eintragen – die Auslosung ist abgeschlossen.
+        </p>
+      </div>
+
+      @if (selected(); as person) {
+        @if (!unlocked()) {
+          <div id="gate" class="card animate-fade-up space-y-4">
+            @if (person.hasPin) {
+              <span class="badge bg-terra-soft text-terra">🔐 PIN-geschützt</span>
+              <div>
+                <h2 class="font-serif text-lg font-bold text-ink">Hallo {{ person.name }}!</h2>
+                <p class="mt-0.5 text-xs text-ink-muted">
+                  Gib deine 4-stellige Geheim-PIN ein, um dein Los freizuschalten.
+                </p>
+              </div>
+              <form class="space-y-3" (ngSubmit)="unlock()">
+                <input
+                  type="password"
+                  name="pinAttempt"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  maxlength="4"
+                  placeholder="••••"
+                  aria-label="PIN"
+                  class="input py-3.5 text-center font-mono text-xl font-bold tracking-[0.6em]"
+                  [ngModel]="pinAttempt()"
+                  (ngModelChange)="onPinInput($event, 'pinAttempt')"
+                />
+                @if (gateError(); as error) {
+                  <p class="text-center text-xs font-semibold text-terra" role="alert">
+                    {{ error }}
+                  </p>
+                }
+                <button type="submit" class="btn-primary btn-lg" [disabled]="unlocking()">
+                  {{ unlocking() ? 'Prüfe …' : 'Los freischalten' }}
+                </button>
+              </form>
+              <p class="text-[11px] leading-snug text-ink-muted">
+                PIN vergessen? Bitte den Organisator, deine PIN in der Admin-Lobby zu entfernen –
+                ohne dass er dein Los sieht.
+              </p>
+            } @else {
+              <span class="badge bg-pine-soft text-pine">🔓 Ohne PIN</span>
+              <div>
+                <h2 class="font-serif text-lg font-bold text-ink">
+                  Bist du sicher, dass du {{ person.name }} bist?
+                </h2>
+                <p class="mt-1 text-xs leading-relaxed text-ink-muted">
+                  Kurze Sicherheitsfrage, damit niemand aus Versehen den falschen Namen antippt und
+                  ein fremdes Los sieht.
+                </p>
+              </div>
+              @if (gateError(); as error) {
+                <p class="text-center text-xs font-semibold text-terra" role="alert">{{ error }}</p>
+              }
+              <button
+                type="button"
+                class="btn-primary btn-lg"
+                [disabled]="unlocking()"
+                (click)="unlock()"
+              >
+                Ja, ich bin {{ person.name }} – Los öffnen
+              </button>
+              <button
+                type="button"
+                class="w-full text-center text-xs font-semibold text-ink-muted hover:text-ink"
+                (click)="lock()"
+              >
+                Nein, zurück
+              </button>
+            }
+          </div>
+        } @else if (myDraw(); as draw) {
+          <div class="animate-fade-up space-y-5">
+            @if (!revealed()) {
+              <div
+                role="button"
+                tabindex="0"
+                (click)="revealed.set(true)"
+                (keydown.enter)="revealed.set(true)"
+                (keydown.space)="$event.preventDefault(); revealed.set(true)"
+                class="sealed-envelope space-y-4 rounded-3xl p-7 text-center text-white shadow-editorial transition select-none hover:-translate-y-0.5 sm:p-8"
+              >
+                <div
+                  class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-terra font-serif text-xl font-bold text-white shadow-md ring-4 ring-white/15"
+                >
+                  ✦
+                </div>
+                <div class="space-y-1">
+                  <p class="text-[11px] font-semibold tracking-widest text-white/75 uppercase">
+                    Geheimes Wichtel-Los für {{ draw.me.name }}
+                  </p>
+                  <h2 class="font-serif text-2xl font-bold">Tippe hier, um dein Los zu öffnen</h2>
+                </div>
+                <span
+                  class="inline-block rounded-full bg-white/15 px-4 py-2 text-xs font-semibold transition hover:bg-white/25"
+                >
+                  Umschlag aufdecken ✨
+                </span>
+              </div>
+            } @else if (draw.recipient; as recipient) {
+              <div class="card animate-fade-up space-y-4 border-2 border-pine/20">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="badge bg-terra-soft text-terra">Dein Wichtelkind</span>
+                  <button
+                    type="button"
+                    class="text-xs font-semibold text-ink-muted underline hover:text-ink"
+                    (click)="revealed.set(false)"
+                  >
+                    Wieder verdecken
+                  </button>
+                </div>
+                <div class="space-y-1 rounded-2xl border border-editorial bg-paper p-5 text-center">
+                  <span class="text-xs text-ink-muted">Du beschenkst in dieser Runde:</span>
+                  <h2 class="font-serif text-3xl font-bold tracking-tight break-words text-pine">
+                    {{ recipient.name }}
+                  </h2>
+                  <p class="pt-1 text-xs text-ink-muted">
+                    Budget: <strong class="text-ink">{{ budgetLabel(draw.round.budget) }}</strong> ·
+                    bis
+                    <strong class="text-ink">{{ formatDate(draw.round.eventDate) }}</strong>
+                  </p>
+                </div>
+                <div class="space-y-2.5">
+                  <div class="rounded-2xl border border-pine/10 bg-pine-soft/55 p-3.5">
+                    <span class="block text-[11px] font-bold tracking-wider text-pine uppercase"
+                      >Wunschzettel</span
+                    >
+                    <p
+                      class="mt-1 text-xs leading-relaxed break-words whitespace-pre-line text-ink"
+                    >
+                      {{ recipient.wishes || 'Kein Wunschzettel hinterlegt – du hast freie Hand!' }}
+                    </p>
+                  </div>
+                  <div class="rounded-2xl border border-terra/15 bg-terra-soft/55 p-3.5">
+                    <span class="block text-[11px] font-bold tracking-wider text-terra uppercase"
+                      >No-Gos & Allergien</span
+                    >
+                    <p
+                      class="mt-1 text-xs leading-relaxed break-words whitespace-pre-line text-ink"
+                    >
+                      {{ recipient.nogos || 'Keine Einschränkungen oder Allergien angegeben.' }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <div class="card text-center text-xs text-ink-muted">
+                Für dich wurde kein Wichtelkind gefunden. Bitte wende dich an den Organisator.
+              </div>
+            }
+
+            @if (draw.recipient; as recipient) {
+              <div class="card space-y-4">
+                <div>
+                  <span class="badge bg-sand tracking-wider text-ink-muted"
+                    >Anonymer Rückkanal</span
+                  >
+                  <h3 class="mt-1.5 font-serif text-lg font-bold text-ink">
+                    Unauffällig nachfragen
+                  </h3>
+                  <p class="mt-0.5 text-xs text-ink-muted">
+                    Stelle {{ revealed() ? recipient.name : 'deinem Wichtelkind' }} eine anonyme
+                    Frage (z. B. Kleidergröße oder Lieblingsschokolade), ohne dich zu verraten.
+                  </p>
+                </div>
+                <app-chat-thread
+                  [messages]="draw.toRecipient"
+                  myLabel="Du (anonym)"
+                  [otherLabel]="revealed() ? recipient.name : 'Dein Wichtelkind'"
+                  placeholder="Anonyme Frage an dein Wichtelkind …"
+                  emptyText="Noch keine anonymen Fragen gestellt."
+                  [sending]="sending() === 'recipient'"
+                  (send)="send('recipient', $event)"
+                />
+              </div>
+            }
+
+            <div class="card space-y-4">
+              <div>
+                <span class="badge bg-sand tracking-wider text-ink-muted"
+                  >Post von deinem Wichtel</span
+                >
+                <h3 class="mt-1.5 font-serif text-lg font-bold text-ink">
+                  Dein geheimer Wichtel fragt
+                </h3>
+                <p class="mt-0.5 text-xs text-ink-muted">
+                  Hier landen Fragen der Person, die dich gezogen hat. Antworte – sie bleibt für
+                  dich anonym.
+                </p>
+              </div>
+              <app-chat-thread
+                [messages]="draw.fromGiver"
+                myLabel="Deine Antwort"
+                otherLabel="Dein Wichtel"
+                placeholder="Antwort an deinen Wichtel …"
+                emptyText="Dein Wichtel hat dir noch nichts geschrieben."
+                [sending]="sending() === 'giver'"
+                (send)="send('giver', $event)"
+              />
+            </div>
+
+            <button type="button" class="btn-soft btn-sm w-full" (click)="lock()">
+              🔒 Los schließen & Gerät weitergeben
+            </button>
+          </div>
+        }
+      }
+    }
+  </section>
+} @else {
+  <div class="card animate-pulse space-y-3" aria-busy="true" aria-label="Lade Runde">
+    <div class="h-4 w-32 rounded-full bg-sand"></div>
+    <div class="h-7 w-3/4 rounded-xl bg-sand"></div>
+    <div class="h-16 rounded-2xl bg-paper"></div>
+  </div>
+}

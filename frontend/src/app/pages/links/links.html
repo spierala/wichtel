@@ -1,0 +1,111 @@
+@if (loading()) {
+  <section class="card text-center text-sm text-ink-muted">Links werden geladen …</section>
+} @else if (loadError(); as error) {
+  <section class="card space-y-4 text-center">
+    <div
+      class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-terra-soft text-xl"
+    >
+      🔍
+    </div>
+    <h1 class="font-serif text-xl font-bold text-ink">Links nicht verfügbar</h1>
+    <p class="text-xs leading-relaxed text-ink-muted">{{ error }}</p>
+    <a routerLink="/" class="btn-primary btn-lg">Neue Wichtelrunde erstellen</a>
+  </section>
+} @else if (adminView(); as view) {
+  <section class="animate-fade-up space-y-4">
+    <div class="rounded-2xl border border-pine/20 bg-pine-soft/70 p-4">
+      <div class="flex items-center gap-2 text-sm font-bold text-pine">
+        <span>✓</span><span>„{{ view.round.title }}“ ist erstellt!</span>
+      </div>
+      <p class="mt-1 text-xs leading-relaxed text-ink-muted">
+        Möchtest du selbst mitmachen? Trag dich einfach wie alle anderen über den Runden-Link ein.
+      </p>
+    </div>
+
+    <div
+      class="rounded-2xl border border-terra/20 bg-terra-soft/50 p-3 text-xs leading-relaxed text-terra"
+    >
+      Diese Seite enthält deinen geheimen Admin-Zugang. Gib diese Adresse nicht weiter und sichere
+      den Admin-Link.
+    </div>
+
+    <!-- Karte A: öffentlicher Runden-Link -->
+    <div class="card space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="badge bg-pine-soft text-pine">1 · Für alle Teilnehmenden</span>
+        <span class="text-[11px] font-semibold text-pine">● Öffentlicher Link</span>
+      </div>
+      <div>
+        <h2 class="font-serif text-lg font-bold text-ink">Öffentlicher Runden-Link</h2>
+        <p class="mt-1 text-xs leading-relaxed text-ink-muted">
+          Teile diesen einen Link in eurem Gruppenchat oder per E-Mail. Er gilt zuerst zum Eintragen
+          und nach der Auslosung direkt zum Öffnen der Lose.
+        </p>
+      </div>
+      <div
+        class="rounded-2xl border border-editorial bg-paper px-3.5 py-2.5 font-mono text-xs font-semibold break-all text-pine select-all"
+      >
+        {{ publicUrl() }}
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" class="btn-primary btn-sm" (click)="shareInvite()">
+          Link teilen
+        </button>
+        <button
+          type="button"
+          class="btn-soft btn-sm"
+          (click)="ui.copy(publicUrl(), 'Runden-Link kopiert')"
+        >
+          Link kopieren
+        </button>
+      </div>
+      <a
+        [routerLink]="roundPath()"
+        class="block text-center text-xs font-semibold text-pine hover:underline"
+      >
+        Runden-Seite öffnen & selbst eintragen →
+      </a>
+    </div>
+
+    <!-- Karte B: geheimer Admin-Link -->
+    <div class="card space-y-3.5 border-2 border-terra/25">
+      <div class="flex items-center justify-between gap-2">
+        <span class="badge bg-terra-soft text-terra">2 · Nur für Organisator</span>
+        <span class="text-[11px] font-semibold text-terra">🔐 Geheim</span>
+      </div>
+      <div>
+        <h2 class="font-serif text-lg font-bold text-ink">Dein geheimer Admin-Link</h2>
+        <p class="mt-1 text-xs leading-relaxed text-ink-muted">
+          <strong class="text-ink">Nicht in die Gruppe posten!</strong> Da wir keine Cookies oder
+          Konten nutzen, gelangst du nur über diesen persönlichen Link in deine Admin-Lobby.
+          Speichere ihn z. B. in deinen Notizen oder „Gespeicherten Nachrichten“.
+        </p>
+      </div>
+      <div
+        class="rounded-2xl border border-terra/20 bg-terra-soft/60 px-3.5 py-2.5 font-mono text-xs font-semibold break-all text-terra select-all"
+      >
+        {{ secretAdminUrl() }}
+      </div>
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <button type="button" class="btn-terra btn-sm" (click)="shareAdmin()">
+          Admin-Link sichern
+        </button>
+        <button
+          type="button"
+          class="btn-soft btn-sm"
+          (click)="ui.copy(secretAdminUrl(), 'Admin-Link kopiert')"
+        >
+          Admin-Link kopieren
+        </button>
+      </div>
+      <a [routerLink]="adminPath()" class="btn-primary btn-lg">Direkt zur Admin-Lobby →</a>
+    </div>
+
+    <a
+      routerLink="/"
+      class="block w-full text-center text-xs font-semibold text-ink-muted hover:text-ink"
+    >
+      + Weitere Runde erstellen
+    </a>
+  </section>
+}
